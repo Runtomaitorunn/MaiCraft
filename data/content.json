@@ -33,9 +33,8 @@
       ],
       "hero": {
         "mediaPlaceholder": "Reel unavailable. Explore the selected projects below.",
-        "kicker": "Creative technologist",
         "title": "Ye Mai",
-        "positioning": "I build spatial interfaces, web systems, and visual stories.",
+        "positioning": "Creative technologist, VR developer",
         "viewProjectsLabel": "View selected projects",
         "scrollCueText": "Scroll down",
         "scrollCueAriaLabel": "Scroll down to explore the portfolio"
@@ -813,9 +812,8 @@
       ],
       "hero": {
         "mediaPlaceholder": "作品短片暂时无法播放，请继续浏览精选项目。",
-        "kicker": "创意技术实践者",
         "title": "叶麦",
-        "positioning": "我构建空间界面、Web 系统与视觉叙事。",
+        "positioning": "创意技术实践者，VR 开发者",
         "viewProjectsLabel": "查看精选项目",
         "scrollCueText": "Scroll down",
         "scrollCueAriaLabel": "向下滚动浏览作品集"

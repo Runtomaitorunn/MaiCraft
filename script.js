@@ -1,4 +1,5 @@
 import { startHeadingReveal } from "./heading-reveal.js";
+import { createHeroFrostRenderer } from "./hero-frost.js";
 
 const CONTENT_URL = "data/content.json";
 const FALLBACK_LOCALE = "en";
@@ -426,7 +427,12 @@ const startHeroMedia = () => {
   const status = hero?.querySelector("[data-hero-media-status]");
   if (!hero || !media || !video || !status) return;
 
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const canvas = media.querySelector(".hero-frost");
+  const poster = media.querySelector(".hero-poster");
+  const lightInkFrom = Number(video.dataset.lightInkFrom);
+  let drawFrost = createHeroFrostRenderer(canvas);
+  let fitMode;
+  let frameId = null;
   let isInViewport = true;
   let hasError = false;
   let resumeAt = null;
@@ -440,8 +446,66 @@ const startHeroMedia = () => {
   };
 
   const mayAutoplay = () => {
-    return !hasError && isInViewport && !document.hidden && !reducedMotion.matches;
+    return !hasError && isInViewport && !document.hidden && !prefersReducedMotion.matches;
   };
+
+  const paintFrost = (mediaTime = video.currentTime) => {
+    const useVideo = media.classList.contains("is-video-ready") && !prefersReducedMotion.matches;
+    document.body.classList.toggle("hero-light-ink", isInViewport && useVideo && mediaTime >= lightInkFrom);
+    if (!drawFrost || !isInViewport || document.hidden) return;
+    const source = useVideo ? video : poster;
+    const ready = useVideo ? video.readyState >= video.HAVE_CURRENT_DATA : poster.naturalWidth > 0;
+    media.classList.toggle("is-frost-ready", ready && drawFrost(source, fitMode));
+  };
+
+  // The backing store follows the untransformed CSS box. Keep the grain about
+  // one CSS pixel wide and cap the number of shaded pixels on big screens.
+  const resizeFrost = () => {
+    if (!drawFrost) return;
+    const { clientWidth, clientHeight } = canvas;
+    if (!clientWidth || !clientHeight) return;
+    const scale = Math.min(1, 1920 / Math.max(clientWidth, clientHeight));
+    const width = Math.round(clientWidth * scale);
+    const height = Math.round(clientHeight * scale);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    fitMode = getComputedStyle(video).objectFit;
+    paintFrost();
+  };
+
+  const scheduleFrame = () => {
+    if (frameId !== null || video.paused || !mayAutoplay()) return;
+    if (video.requestVideoFrameCallback) frameId = video.requestVideoFrameCallback(onFrame);
+  };
+
+  const onFrame = (_now, frame) => {
+    frameId = null;
+    paintFrost(frame.mediaTime);
+    scheduleFrame();
+  };
+
+  const cancelFrame = () => {
+    if (frameId === null) return;
+    video.cancelVideoFrameCallback(frameId);
+    frameId = null;
+  };
+
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    drawFrost = null;
+    media.classList.remove("is-frost-ready");
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    drawFrost = createHeroFrostRenderer(canvas);
+    resizeFrost();
+    scheduleFrame();
+  });
+  poster.addEventListener("load", () => paintFrost());
+  video.addEventListener("pause", cancelFrame);
+  if (!video.requestVideoFrameCallback) video.addEventListener("timeupdate", () => paintFrost());
+  if (window.ResizeObserver) new ResizeObserver(resizeFrost).observe(canvas);
+  else window.addEventListener("resize", resizeFrost);
+  resizeFrost();
 
   const play = async () => {
     if (!mayAutoplay()) return;
@@ -458,6 +522,8 @@ const startHeroMedia = () => {
 
   video.addEventListener("playing", () => {
     media.classList.add("is-video-ready");
+    paintFrost();
+    scheduleFrame();
   });
 
   video.addEventListener("error", () => {
@@ -466,23 +532,26 @@ const startHeroMedia = () => {
     media.classList.add("is-error");
     status.hidden = false;
     pause();
+    paintFrost();
   });
 
   const handleMotionPreference = () => {
-    if (reducedMotion.matches) {
+    if (prefersReducedMotion.matches) {
       pause();
+      media.classList.remove("is-video-ready");
+      paintFrost();
       return;
     }
 
     play();
   };
 
-  reducedMotion.addEventListener?.("change", handleMotionPreference);
+  prefersReducedMotion.addEventListener?.("change", handleMotionPreference);
 
   const viewportObserver = new IntersectionObserver(
     ([entry]) => {
       isInViewport = entry.isIntersecting;
-
+      paintFrost();
       if (isInViewport) {
         play();
       } else {
@@ -498,6 +567,7 @@ const startHeroMedia = () => {
     if (document.hidden) {
       pause();
     } else {
+      paintFrost();
       play();
     }
   });

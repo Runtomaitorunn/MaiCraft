@@ -94,7 +94,7 @@ The whole site uses a Noomo-inspired cold paper palette: mist blue surfaces (#c9
 
 ### Primary
 - **Cold Paper** (#c9d2e7): Body background and main surface.
-- **Light Paper** (#dee7f1): Soft section gradients and hero veil.
+- **Light Paper** (#dee7f1) colors the soft section gradients and the background behind the hero media.
 - **Menu Paper** (#dbe0ef): Header, media wells, and pale UI surfaces.
 - **Deep Ink** (#181520): Primary text and strongest action hover.
 - **Soft Ink** (#231b35): Labels, metadata, and filled contact actions.
@@ -141,11 +141,11 @@ Use elevation as movement, not decoration:
 
 ### Header
 
-Fixed on desktop with a transparent cold-paper gradient so the navigation stays legible over hero media. Hover changes link color only; keyboard focus and active scroll state move the sliding indicator.
+The desktop header is fixed and transparent over the hero media. Hover changes link color only; keyboard focus and active scroll state move the sliding indicator.
 
 ### Hero
 
-The hero is a full-bleed media stage with video as the preferred asset and a styled placeholder as fallback. Hero copy sits over the media, not inside a card. The title is the first-viewport identity signal.
+The hero opens with a video and a poster fallback. A clear central ellipse extends 35% of the picture’s shorter side to the left and right and 28% up and down. Pixels scatter progressively toward the edges. The title, navigation, and scroll cue sit above the effect. On full-bleed layouts, they switch to light ink during the reel’s dark closing shot.
 
 The identity title uses a dedicated local Montserrat font face and stays visually hidden, with its layout space reserved, until that face loads. If loading fails, reveal it with a fixed system fallback so there is no later font swap. Keep this readiness behavior free of scale or size animations. Chinese characters use the system's Han glyph fallback.
 
