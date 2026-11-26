@@ -422,27 +422,60 @@ const renderContactLinks = (links) => {
 
 const startHeroWheelNavigation = () => {
   const hero = document.querySelector(".hero");
-  const target = document.querySelector("#artist");
-  if (!hero || !target) return;
+  const artist = document.querySelector("#artist");
+  if (!hero || !artist) return;
 
-  let isScrolling = false;
+  let isNavigating = false;
+  let unlockTimer;
 
-  hero.addEventListener(
+  const getArtistScrollY = () => {
+    const marginTop = parseFloat(window.getComputedStyle(artist).scrollMarginTop) || 0;
+    return window.scrollY + artist.getBoundingClientRect().top - marginTop;
+  };
+
+  const unlock = () => {
+    if (!isNavigating) return;
+
+    isNavigating = false;
+    window.clearTimeout(unlockTimer);
+    window.removeEventListener("scrollend", unlock);
+  };
+
+  const navigateTo = (target) => {
+    isNavigating = true;
+    const reduceMotion = prefersReducedMotion.matches;
+
+    if (!reduceMotion) {
+      window.addEventListener("scrollend", unlock, { once: true });
+      unlockTimer = window.setTimeout(unlock, 1500);
+    }
+
+    target.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "start"
+    });
+
+    if (reduceMotion) unlock();
+  };
+
+  window.addEventListener(
     "wheel",
     (event) => {
-      if (event.deltaY <= 0 || isScrolling) return;
+      if (isNavigating) {
+        event.preventDefault();
+        return;
+      }
 
-      event.preventDefault();
-      isScrolling = true;
+      if (event.deltaY > 0 && window.scrollY <= 24) {
+        event.preventDefault();
+        navigateTo(artist);
+        return;
+      }
 
-      target.scrollIntoView({
-        behavior: prefersReducedMotion.matches ? "auto" : "smooth",
-        block: "start"
-      });
-
-      window.setTimeout(() => {
-        isScrolling = false;
-      }, prefersReducedMotion.matches ? 100 : 900);
+      if (event.deltaY < 0 && Math.abs(window.scrollY - getArtistScrollY()) <= 32) {
+        event.preventDefault();
+        navigateTo(hero);
+      }
     },
     { passive: false }
   );
