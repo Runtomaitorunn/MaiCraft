@@ -420,6 +420,34 @@ const renderContactLinks = (links) => {
   });
 };
 
+const startHeroWheelNavigation = () => {
+  const hero = document.querySelector(".hero");
+  const target = document.querySelector("#artist");
+  if (!hero || !target) return;
+
+  let isScrolling = false;
+
+  hero.addEventListener(
+    "wheel",
+    (event) => {
+      if (event.deltaY <= 0 || isScrolling) return;
+
+      event.preventDefault();
+      isScrolling = true;
+
+      target.scrollIntoView({
+        behavior: prefersReducedMotion.matches ? "auto" : "smooth",
+        block: "start"
+      });
+
+      window.setTimeout(() => {
+        isScrolling = false;
+      }, prefersReducedMotion.matches ? 100 : 900);
+    },
+    { passive: false }
+  );
+};
+
 const startHeroMedia = () => {
   const hero = document.querySelector(".hero");
   const media = hero?.querySelector("[data-hero-media]");
@@ -633,6 +661,7 @@ const renderSite = (localeContent, locale) => {
   renderContactLinks(localeContent.contact.links);
   startArtistDisclosureBehavior();
   startHeroMedia();
+  startHeroWheelNavigation();
   window.PortfolioMedia?.startViewportVideoPlayback();
   startRevealObserver();
   startHeadingReveal("main h1:not(#hero-title), main h2, main h3, .artist-heading, .contact-note");
