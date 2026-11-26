@@ -70,7 +70,7 @@ const renderLogoSlot = (item) => {
 const renderProjectHeader = (localeContent) => {
   const navItems = (localeContent.nav || [])
     .map((item) => {
-      const href = item.href?.startsWith("#") ? `../index.html${item.href}` : item.href;
+      const href = new URL(item.href, new URL("../index.html", document.baseURI)).href;
       return `<a href="${href}">${item.label}</a>`;
     })
     .join("");

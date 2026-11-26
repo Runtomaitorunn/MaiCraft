@@ -27,6 +27,10 @@
           "href": "#projects"
         },
         {
+          "label": "CV",
+          "href": "assets/ye-mai-cv.pdf"
+        },
+        {
           "label": "Contact",
           "href": "#contact"
         }
@@ -804,6 +808,10 @@
         {
           "label": "中文占位：项目",
           "href": "#projects"
+        },
+        {
+          "label": "简历",
+          "href": "assets/ye-mai-cv.pdf"
         },
         {
           "label": "中文占位：联系",
