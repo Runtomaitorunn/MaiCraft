@@ -597,6 +597,18 @@ h3 {
   overflow: visible;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .cut-scissors {
+    transform-box: view-box;
+    transform-origin: 55.17% 50%;
+    transition: transform 150ms ease-out;
+  }
+
+  .cut-handle:hover .cut-scissors {
+    transform: scale(1.08);
+  }
+}
+
 .cut-scissors .scissor-upper,
 .cut-scissors .scissor-lower {
   transform-origin: 32px 32px;
@@ -625,8 +637,8 @@ h3 {
 
 .cut-scrap {
   position: absolute;
-  left: 100%;
   top: 50%;
+  margin-left: calc(var(--scissors-width) * 0.13);
   width: 5px;
   height: 3px;
   pointer-events: none;
@@ -636,11 +648,6 @@ h3 {
 .cut-scrap:nth-of-type(even) {
   width: 4px;
   height: 5px;
-  background: var(--noomo-muted);
-}
-
-.artist-disclosure:not([open]) .cut-scrap {
-  visibility: hidden;
 }
 
 .artist-disclosure-content {

@@ -163,21 +163,35 @@ const startArtistDisclosureBehavior = () => {
     summary.style.setProperty("--cut-progress", `${value * 100}%`);
   };
 
-  const scatterPaper = () => {
-    if (prefersReducedMotion.matches) return;
-    const flights = [[-64, -23], [-45, -38], [-28, -17], [-12, -47], [8, -31], [22, -18]];
-    flights.forEach(([x, peak], index) => {
+  let lastScrapPosition = 0;
+  let lastScrapTime = -Infinity;
+  const advanceCut = (value, width) => {
+    const previous = progress;
+    drawCut(value);
+    if (value < previous) lastScrapPosition = value;
+    const now = performance.now();
+    if (value <= previous || prefersReducedMotion.matches ||
+        (value - lastScrapPosition) * width < 10 || now - lastScrapTime < 52) return;
+    lastScrapPosition = value;
+    lastScrapTime = now;
+
+    for (const side of [-1, 1]) {
       const scrap = document.createElement("span");
       scrap.className = "cut-scrap";
+      scrap.style.left = `${value * 100}%`;
       track.append(scrap);
-      const turn = index % 2 ? 115 : -85;
+      const x = -(18 + Math.random() * 28);
+      const y = side * (12 + Math.random() * 24);
+      const turn = side * (60 + Math.random() * 100);
+      const gray = Math.round(48 + Math.random() * 95);
       const flight = scrap.animate([
-        { transform: "translate(0, 0) rotate(0)", opacity: 0.9, easing: "ease-out" },
-        { transform: `translate(${x * 0.65}px, ${peak}px) rotate(${turn}deg)`, opacity: 1, offset: 0.4, easing: "ease-in" },
-        { transform: `translate(${x}px, ${32 + index * 4}px) rotate(${turn * 2.5}deg)`, opacity: 0 },
-      ], { duration: 540 + index * 26 });
+        { transform: "translate(0, 0)", backgroundColor: `rgb(${gray} ${gray} ${gray})`, opacity: 1, easing: "ease-out" },
+        { transform: `translate(${x * 0.5}px, ${y * 0.8}px) rotate(${turn}deg) scaleX(0.55)`,
+          backgroundColor: `rgb(${gray + 65} ${gray + 65} ${gray + 65})`, opacity: 0.95, offset: 0.5 },
+        { transform: `translate(${x}px, ${y}px) rotate(${turn * 1.7}deg)`, opacity: 0 },
+      ], { duration: 340 + Math.random() * 160 });
       flight.onfinish = () => scrap.remove();
-    });
+    }
   };
 
   const endDrag = () => {
@@ -198,6 +212,8 @@ const startArtistDisclosureBehavior = () => {
     cancelAnimationFrame(frame);
     frame = 0;
     drawCut(disclosure.open ? 1 : 0);
+    lastScrapPosition = progress;
+    if (!disclosure.open) track.querySelectorAll(".cut-scrap").forEach((scrap) => scrap.remove());
     summary.tabIndex = disclosure.open ? -1 : 0;
     summary.setAttribute("aria-expanded", String(disclosure.open));
     if (disclosure.open) requestAnimationFrame(focusOpenChapter);
@@ -208,17 +224,17 @@ const startArtistDisclosureBehavior = () => {
     if (frame || disclosure.open) return;
     endDrag();
     const from = progress;
+    const width = track.getBoundingClientRect().width;
     const startTime = performance.now();
     const duration = 760 * (1 - from);
     const step = (now) => {
       const elapsed = duration > 0 ? Math.min(1, (now - startTime) / duration) : 1;
       if (prefersReducedMotion.matches || elapsed >= 1 || disclosure.open) {
-        if (!disclosure.open) scatterPaper();
         disclosure.open = true;
         syncExpandedState();
         return;
       }
-      drawCut(from + (1 - from) * elapsed);
+      advanceCut(from + (1 - from) * elapsed, width);
       frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
@@ -251,7 +267,7 @@ const startArtistDisclosureBehavior = () => {
   const moveCut = (event) => {
     if (event.pointerId !== drag?.id || !drag.width) return;
     const dx = event.clientX - drag.startX;
-    drawCut(Math.max(0, Math.min(1, drag.startProgress + dx / drag.width)));
+    advanceCut(Math.max(0, Math.min(1, drag.startProgress + dx / drag.width)), drag.width);
   };
   handle.addEventListener("pointermove", moveCut);
   handle.addEventListener("pointerup", (event) => {
