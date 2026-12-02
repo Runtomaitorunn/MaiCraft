@@ -155,7 +155,7 @@ Skill cards are intentionally sparse content groups with no default box fill: ic
 
 ### Artist Disclosure
 
-The artist introduction is a single expandable chapter. A horizontal pair of ink scissors starts at the left end of a dashed cut line between the artist heading and Projects. Dragging cuts the line. Releasing before 40% holds the cut in place for the next drag. Reaching 40% finishes the cut automatically, then opens the biography, Skills, Education, and Industry in one continuous flow. The folded paper corner below Industry curls on hover or keyboard focus. Activating it closes the chapter, resets the scissors, and returns focus to the cut line. Preserve native details/summary semantics, a single-click and keyboard alternative, reduced-motion support, and direct navigation to sections inside the chapter.
+The artist introduction is a single expandable chapter. Small horizontal ink scissors sit at the start of a dashed line between the artist heading and Projects. At rest the blades snip twice, then hold open. Hover accelerates this loop slightly. While dragging, the blades snip evenly and the handle follows the pointer in either direction. Evaluate the 40% threshold on release. Below it, hold the position for the next drag. At or above it, finish the remaining distance with the same steady snip, fade the scissors at the right edge, scatter a few paper scraps, and reveal the biography, Skills, Education, and Industry. The folded paper corner below Industry curls on hover or keyboard focus. Activating it closes the chapter, resets the scissors, and returns focus to the cut line. Preserve native details/summary keyboard activation, reduced-motion support, and direct navigation to sections inside the chapter.
 
 ### Resume Rows
 

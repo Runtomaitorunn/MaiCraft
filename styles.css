@@ -591,7 +591,7 @@ h3 {
 
 .cut-scissors {
   display: block;
-  width: 100%;
+  width: 80%;
   height: auto;
   pointer-events: none;
   overflow: visible;
@@ -621,6 +621,26 @@ h3 {
 .artist-disclosure[open] .cut-handle {
   opacity: 0;
   transition: opacity 240ms ease-out;
+}
+
+.cut-scrap {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  width: 5px;
+  height: 3px;
+  pointer-events: none;
+  background: var(--noomo-ink-soft);
+}
+
+.cut-scrap:nth-of-type(even) {
+  width: 4px;
+  height: 5px;
+  background: var(--noomo-muted);
+}
+
+.artist-disclosure:not([open]) .cut-scrap {
+  visibility: hidden;
 }
 
 .artist-disclosure-content {
@@ -3104,6 +3124,10 @@ body.has-media-dialog {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cut-scrap {
+    display: none;
+  }
+
   .artist-disclosure::details-content {
     transition: none;
   }

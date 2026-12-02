@@ -101,26 +101,45 @@ const startArtistDisclosureBehavior = () => {
   let progress = 0;
   let drag = null;
   let frame = 0;
-  let suppressPointerClick = false;
   let hovered = false;
   let inView = false;
 
-  const blades = [...handle.querySelectorAll(".scissor-upper, .scissor-lower")].map((blade) => {
-    const angle = blade.classList.contains("scissor-upper") ? -30 : 30;
-    return blade.animate(
-      [{ transform: `rotate(${angle}deg)` }, { transform: "rotate(0deg)" }],
-      { duration: 460, direction: "alternate", easing: "ease-in-out", iterations: Infinity }
-    );
+  // The reference loop gives two quick snips, then settles in an open pose.
+  const idleBeats = [[0, 30], [5, 34], [10, 0], [15, 30], [20, 0], [25, 34], [30, 30], [38, 30]];
+  const cuttingBeats = [[0, 30], [9.5, 0], [19, 30], [28.5, 0], [38, 30]];
+  const loopDuration = 38000 / 30;
+  const snipFrames = (cutting, sign) => (cutting ? cuttingBeats : idleBeats).map(([beat, angle]) => ({
+    offset: beat / 38,
+    transform: `rotate(${sign * angle}deg)`,
+    easing: cutting ? "linear" : "ease-in-out",
+  }));
+  let cutting = false;
+  const blades = [...handle.querySelectorAll(".scissor-upper, .scissor-lower")].map((element) => {
+    const sign = element.classList.contains("scissor-upper") ? -1 : 1;
+    const animation = element.animate(snipFrames(false, sign), { duration: loopDuration, iterations: Infinity });
+    return { element, sign, animation };
   });
   const syncSnipping = () => {
     const visible = inView && !document.hidden && !disclosure.open;
-    for (const blade of blades) {
-      blade.updatePlaybackRate(hovered || drag || frame ? 1.25 : 1);
+    const nextCutting = Boolean(drag || frame);
+    if (cutting !== nextCutting) {
+      const matrix = new DOMMatrix(getComputedStyle(blades[0].element).transform);
+      const angle = Math.abs(Math.atan2(matrix.b, matrix.a)) * 180 / Math.PI;
+      // Enter the new loop at the current opening so the blades never snap on pickup or release.
+      const beat = nextCutting ? 9.5 * (1 - Math.min(angle, 30) / 30) : 10 - 5 * angle / 34;
+      cutting = nextCutting;
+      for (const { sign, animation } of blades) {
+        animation.effect.setKeyframes(snipFrames(cutting, sign));
+        animation.currentTime = loopDuration * beat / 38;
+      }
+    }
+    for (const { animation } of blades) {
+      animation.updatePlaybackRate(hovered || cutting ? 1.25 : 1);
       if (visible && !prefersReducedMotion.matches) {
-        blade.play();
+        animation.play();
       } else {
-        blade.pause();
-        if (prefersReducedMotion.matches) blade.currentTime = 0;
+        animation.pause();
+        if (prefersReducedMotion.matches) animation.currentTime = 0;
       }
     }
   };
@@ -144,12 +163,34 @@ const startArtistDisclosureBehavior = () => {
     summary.style.setProperty("--cut-progress", `${value * 100}%`);
   };
 
+  const scatterPaper = () => {
+    if (prefersReducedMotion.matches) return;
+    const flights = [[-64, -23], [-45, -38], [-28, -17], [-12, -47], [8, -31], [22, -18]];
+    flights.forEach(([x, peak], index) => {
+      const scrap = document.createElement("span");
+      scrap.className = "cut-scrap";
+      track.append(scrap);
+      const turn = index % 2 ? 115 : -85;
+      const flight = scrap.animate([
+        { transform: "translate(0, 0) rotate(0)", opacity: 0.9, easing: "ease-out" },
+        { transform: `translate(${x * 0.65}px, ${peak}px) rotate(${turn}deg)`, opacity: 1, offset: 0.4, easing: "ease-in" },
+        { transform: `translate(${x}px, ${32 + index * 4}px) rotate(${turn * 2.5}deg)`, opacity: 0 },
+      ], { duration: 540 + index * 26 });
+      flight.onfinish = () => scrap.remove();
+    });
+  };
+
   const endDrag = () => {
     if (!drag) return;
     const { id } = drag;
     drag = null;
     if (handle.hasPointerCapture(id)) handle.releasePointerCapture(id);
-    syncSnipping();
+  };
+
+  const focusOpenChapter = () => {
+    if (disclosure.open && document.activeElement === summary) {
+      document.getElementById("artist-body").focus({ preventScroll: true });
+    }
   };
 
   const syncExpandedState = () => {
@@ -159,9 +200,7 @@ const startArtistDisclosureBehavior = () => {
     drawCut(disclosure.open ? 1 : 0);
     summary.tabIndex = disclosure.open ? -1 : 0;
     summary.setAttribute("aria-expanded", String(disclosure.open));
-    if (disclosure.open && document.activeElement === summary) {
-      document.getElementById("artist-body").focus({ preventScroll: true });
-    }
+    if (disclosure.open) requestAnimationFrame(focusOpenChapter);
     syncSnipping();
   };
 
@@ -172,8 +211,9 @@ const startArtistDisclosureBehavior = () => {
     const startTime = performance.now();
     const duration = 760 * (1 - from);
     const step = (now) => {
-      const elapsed = Math.min(1, (now - startTime) / duration);
+      const elapsed = duration > 0 ? Math.min(1, (now - startTime) / duration) : 1;
       if (prefersReducedMotion.matches || elapsed >= 1 || disclosure.open) {
+        if (!disclosure.open) scatterPaper();
         disclosure.open = true;
         syncExpandedState();
         return;
@@ -197,12 +237,10 @@ const startArtistDisclosureBehavior = () => {
 
   handle.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary || event.button !== 0) return;
-    suppressPointerClick = false;
     if (disclosure.open || frame) return;
     drag = {
       id: event.pointerId,
       startX: event.clientX,
-      startY: event.clientY,
       startProgress: progress,
       width: track.getBoundingClientRect().width,
     };
@@ -211,24 +249,22 @@ const startArtistDisclosureBehavior = () => {
   });
 
   const moveCut = (event) => {
-    if (event.pointerId !== drag?.id) return;
+    if (event.pointerId !== drag?.id || !drag.width) return;
     const dx = event.clientX - drag.startX;
-    if (Math.abs(dx) > 3 || Math.abs(event.clientY - drag.startY) > 3) suppressPointerClick = true;
-    if (!suppressPointerClick || !drag.width) return;
-    // Only advance: pulling back cannot restore an already cut part of the line.
-    drawCut(Math.max(progress, Math.min(cutThreshold, drag.startProgress + dx / drag.width)));
-    if (progress >= cutThreshold) finishCut();
+    drawCut(Math.max(0, Math.min(1, drag.startProgress + dx / drag.width)));
   };
   handle.addEventListener("pointermove", moveCut);
   handle.addEventListener("pointerup", (event) => {
     if (event.pointerId !== drag?.id) return;
     moveCut(event);
     endDrag();
+    if (progress >= cutThreshold) finishCut();
+    else syncSnipping();
   });
   const cancelDrag = (event) => {
     if (event.pointerId !== drag?.id) return;
-    suppressPointerClick = true;
     endDrag();
+    syncSnipping();
   };
   handle.addEventListener("pointercancel", cancelDrag);
   handle.addEventListener("lostpointercapture", cancelDrag);
@@ -236,11 +272,12 @@ const startArtistDisclosureBehavior = () => {
   summary.addEventListener("click", (event) => {
     event.preventDefault();
     // Keyboard and assistive activation generate a click with no pointer sequence.
-    if (event.detail && (suppressPointerClick || !handle.contains(event.target))) return;
+    if (event.detail !== 0) return;
     if (disclosure.open) closeChapter();
     else finishCut();
   });
   fold.addEventListener("click", closeChapter);
+  handle.addEventListener("transitionend", focusOpenChapter);
   disclosure.addEventListener("toggle", syncExpandedState);
   syncExpandedState();
   openArtistDisclosureForTarget(window.location.hash.slice(1), true);
