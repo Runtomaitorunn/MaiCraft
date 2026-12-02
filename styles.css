@@ -639,15 +639,8 @@ h3 {
   position: absolute;
   top: 50%;
   margin-left: calc(var(--scissors-width) * 0.13);
-  width: 5px;
-  height: 3px;
   pointer-events: none;
   background: var(--noomo-ink-soft);
-}
-
-.cut-scrap:nth-of-type(even) {
-  width: 4px;
-  height: 5px;
 }
 
 .artist-disclosure-content {
@@ -655,60 +648,28 @@ h3 {
 }
 
 .artist-fold {
-  --fold-size: 38px;
-  --fold-scale: 0.64;
-  --fold-lift: 0deg;
   display: block;
-  position: relative;
-  width: 80px;
-  height: 56px;
+  min-width: 44px;
+  min-height: 44px;
   margin: clamp(32px, 5vw, 64px) 0 0 auto;
   padding: 0;
   border: 0;
-  background:
-    linear-gradient(to right, transparent, var(--noomo-line)) left bottom / calc(100% - var(--fold-size) * var(--fold-scale)) 1px no-repeat,
-    linear-gradient(to bottom, transparent, var(--noomo-line)) right top / 1px calc(100% - var(--fold-size) * var(--fold-scale)) no-repeat;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: right;
   cursor: pointer;
 }
 
-.artist-fold::before,
-.artist-fold::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: var(--fold-size);
-  height: var(--fold-size);
-  transform-origin: 100% 100%;
-  transform: scale(var(--fold-scale));
-  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
-}
-
-.artist-fold::before {
-  clip-path: polygon(0 100%, 13% 10%, 100% 0);
-  background: linear-gradient(140deg, rgba(35, 27, 53, 0.24), transparent 72%);
-}
-
-.artist-fold::after {
-  /* The lifted tip bows inward between the bottom and right edges of the sheet. */
-  clip-path: path("M0 38 Q6 25 7 7 Q22 9 38 0 Z");
-  background: linear-gradient(135deg, var(--noomo-paper) 8%, white 30%, var(--noomo-paper-light) 43%, var(--noomo-muted) 54%);
-  transform: perspective(100px) rotate3d(1, -1, 0, var(--fold-lift)) scale(var(--fold-scale));
-}
-
-@media (hover: hover) {
-  .artist-fold:hover {
-    --fold-scale: 1;
-    --fold-lift: -14deg;
-  }
+.artist-fold:hover,
+.artist-fold:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .artist-fold:focus-visible {
-  --fold-scale: 1;
-  --fold-lift: -14deg;
   outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 
 #artist-body {

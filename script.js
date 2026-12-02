@@ -101,6 +101,7 @@ const startArtistDisclosureBehavior = () => {
   let progress = 0;
   let drag = null;
   let frame = 0;
+  let coasting = false;
   let hovered = false;
   let inView = false;
 
@@ -163,35 +164,63 @@ const startArtistDisclosureBehavior = () => {
     summary.style.setProperty("--cut-progress", `${value * 100}%`);
   };
 
-  let lastScrapPosition = 0;
-  let lastScrapTime = -Infinity;
-  const advanceCut = (value, width) => {
-    const previous = progress;
-    drawCut(value);
-    if (value < previous) lastScrapPosition = value;
-    const now = performance.now();
-    if (value <= previous || prefersReducedMotion.matches ||
-        (value - lastScrapPosition) * width < 10 || now - lastScrapTime < 52) return;
-    lastScrapPosition = value;
-    lastScrapTime = now;
+  const between = (min, max) => min + Math.random() * (max - min);
+  const releaseScrap = (value) => {
+    const scrap = document.createElement("span");
+    scrap.className = "cut-scrap";
+    scrap.style.left = `${value * 100}%`;
+    scrap.style.width = `${between(3, 6)}px`;
+    scrap.style.height = `${between(2, 4)}px`;
+    track.append(scrap);
 
-    for (const side of [-1, 1]) {
-      const scrap = document.createElement("span");
-      scrap.className = "cut-scrap";
-      scrap.style.left = `${value * 100}%`;
-      track.append(scrap);
-      const x = -(18 + Math.random() * 28);
-      const y = side * (12 + Math.random() * 24);
-      const turn = side * (60 + Math.random() * 100);
-      const gray = Math.round(48 + Math.random() * 95);
-      const flight = scrap.animate([
-        { transform: "translate(0, 0)", backgroundColor: `rgb(${gray} ${gray} ${gray})`, opacity: 1, easing: "ease-out" },
-        { transform: `translate(${x * 0.5}px, ${y * 0.8}px) rotate(${turn}deg) scaleX(0.55)`,
-          backgroundColor: `rgb(${gray + 65} ${gray + 65} ${gray + 65})`, opacity: 0.95, offset: 0.5 },
-        { transform: `translate(${x}px, ${y}px) rotate(${turn * 1.7}deg)`, opacity: 0 },
-      ], { duration: 340 + Math.random() * 160 });
-      flight.onfinish = () => scrap.remove();
+    const duration = between(0.58, 0.92);
+    const kickX = between(-145, 30);
+    const kickY = Math.random() < 0.65 ? between(-205, -110) : between(20, 85);
+    const fallSpeed = between(85, 125);
+    const phase = between(0, 2 * Math.PI);
+    const flutterRate = between(7, 13);
+    const spin = between(-220, 220);
+    const gray = between(45, 130);
+    const fadeStart = between(0.60, 0.78);
+    const poses = Array.from({ length: 17 }, (_, index) => {
+      const t = index / 16;
+      const seconds = t * duration;
+      // Air resistance damps the initial kick as the scrap settles into a drifting fall.
+      const dampedTime = (1 - Math.exp(-4 * seconds)) / 4;
+      const flutter = phase + seconds * flutterRate;
+      const x = kickX * dampedTime + 10 * t * Math.sin(flutter);
+      const y = fallSpeed * seconds + (kickY - fallSpeed) * dampedTime;
+      const face = Math.cos(flutter);
+      const shade = Math.round(gray + 32 * (1 + face));
+      const fade = Math.max(0, (t - fadeStart) / (1 - fadeStart));
+      return {
+        transform: `translate(${x}px, ${y}px) rotate(${spin * seconds + 18 * Math.sin(flutter)}deg) scaleX(${0.22 + 0.78 * Math.abs(face)})`,
+        backgroundColor: `rgb(${shade} ${shade} ${shade})`,
+        opacity: 1 - fade * fade * (3 - 2 * fade),
+      };
+    });
+    scrap.animate(poses, { duration: duration * 1000 }).onfinish = () => scrap.remove();
+  };
+
+  // Spend distance on small clusters and gaps, even when a pointer event skips over several.
+  let distanceToScrap = between(6, 15);
+  let clusterRemaining = 1;
+  const advanceCut = (value, width) => {
+    const from = progress;
+    drawCut(value);
+    if (value <= from || !width || prefersReducedMotion.matches) return;
+    const distance = (value - from) * width;
+    while (distanceToScrap <= distance) {
+      releaseScrap(from + distanceToScrap / width);
+      clusterRemaining--;
+      if (clusterRemaining > 0) {
+        distanceToScrap += between(3, 10);
+      } else {
+        distanceToScrap += between(22, 56);
+        clusterRemaining = Math.floor(between(1, 4));
+      }
     }
+    distanceToScrap -= distance;
   };
 
   const endDrag = () => {
@@ -211,8 +240,10 @@ const startArtistDisclosureBehavior = () => {
     endDrag();
     cancelAnimationFrame(frame);
     frame = 0;
+    coasting = false;
     drawCut(disclosure.open ? 1 : 0);
-    lastScrapPosition = progress;
+    distanceToScrap = between(6, 15);
+    clusterRemaining = 1;
     if (!disclosure.open) track.querySelectorAll(".cut-scrap").forEach((scrap) => scrap.remove());
     summary.tabIndex = disclosure.open ? -1 : 0;
     summary.setAttribute("aria-expanded", String(disclosure.open));
@@ -220,21 +251,39 @@ const startArtistDisclosureBehavior = () => {
     syncSnipping();
   };
 
-  const finishCut = () => {
+  const playRelease = (finish, velocity = 0) => {
     if (frame || disclosure.open) return;
     endDrag();
     const from = progress;
     const width = track.getBoundingClientRect().width;
+    const throwPixels = prefersReducedMotion.matches ? 0 : Math.min(24, width * 0.04, Math.max(0, velocity - 0.45) * 30);
+    if (!finish && throwPixels < 1) {
+      syncSnipping();
+      return;
+    }
+    coasting = !finish;
+    const glide = width ? Math.min(1 - from, throwPixels / width) : 0;
     const startTime = performance.now();
-    const duration = 760 * (1 - from);
+    const glideDuration = 125;
+    const duration = finish ? 760 * (1 - from) : glideDuration;
     const step = (now) => {
-      const elapsed = duration > 0 ? Math.min(1, (now - startTime) / duration) : 1;
-      if (prefersReducedMotion.matches || elapsed >= 1 || disclosure.open) {
-        disclosure.open = true;
+      if (disclosure.open) {
         syncExpandedState();
         return;
       }
-      advanceCut(from + (1 - from) * elapsed, width);
+      const elapsed = Math.max(0, now - startTime);
+      const t = duration && !prefersReducedMotion.matches ? Math.min(1, elapsed / duration) : 1;
+      const glideTime = Math.min(1, elapsed / glideDuration);
+      const drift = glide * (1 - (1 - glideTime) ** 2);
+      const next = finish ? from + (1 - from) * t + drift * (1 - t) : from + drift;
+      advanceCut(next, width);
+      if (t === 1) {
+        frame = 0;
+        coasting = false;
+        if (finish) disclosure.open = true;
+        syncSnipping();
+        return;
+      }
       frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
@@ -253,12 +302,18 @@ const startArtistDisclosureBehavior = () => {
 
   handle.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary || event.button !== 0) return;
-    if (disclosure.open || frame) return;
+    if (disclosure.open || (frame && !coasting)) return;
+    if (coasting) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      coasting = false;
+    }
     drag = {
       id: event.pointerId,
       startX: event.clientX,
       startProgress: progress,
       width: track.getBoundingClientRect().width,
+      samples: [{ x: event.clientX, time: event.timeStamp }],
     };
     handle.setPointerCapture(event.pointerId);
     syncSnipping();
@@ -267,15 +322,18 @@ const startArtistDisclosureBehavior = () => {
   const moveCut = (event) => {
     if (event.pointerId !== drag?.id || !drag.width) return;
     const dx = event.clientX - drag.startX;
+    drag.samples.push({ x: event.clientX, time: event.timeStamp });
+    while (drag.samples.length > 1 && event.timeStamp - drag.samples[0].time > 90) drag.samples.shift();
     advanceCut(Math.max(0, Math.min(1, drag.startProgress + dx / drag.width)), drag.width);
   };
   handle.addEventListener("pointermove", moveCut);
   handle.addEventListener("pointerup", (event) => {
     if (event.pointerId !== drag?.id) return;
     moveCut(event);
+    const first = drag.samples[0];
+    const velocity = (event.clientX - first.x) / Math.max(1, event.timeStamp - first.time);
     endDrag();
-    if (progress >= cutThreshold) finishCut();
-    else syncSnipping();
+    playRelease(progress >= cutThreshold, velocity);
   });
   const cancelDrag = (event) => {
     if (event.pointerId !== drag?.id) return;
@@ -290,7 +348,7 @@ const startArtistDisclosureBehavior = () => {
     // Keyboard and assistive activation generate a click with no pointer sequence.
     if (event.detail !== 0) return;
     if (disclosure.open) closeChapter();
-    else finishCut();
+    else playRelease(true);
   });
   fold.addEventListener("click", closeChapter);
   handle.addEventListener("transitionend", focusOpenChapter);
