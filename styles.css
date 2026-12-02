@@ -381,6 +381,9 @@ video {
 }
 
 .main-container {
+  --projects-ghost-top: clamp(-84px, -5vw, -44px);
+  /* Split both section margins and the extra breathing room at the visible Projects title. */
+  --cut-clearance: calc((110px + 120px + 32px + var(--projects-ghost-top)) / 2);
   position: relative;
   display:flex;
   flex-direction: column;
@@ -495,8 +498,17 @@ h3 {
 }
 
 .artist-disclosure {
+  padding-top: var(--cut-clearance);
   overflow: visible;
   interpolate-size: allow-keywords;
+}
+
+.artist-section:has(.artist-disclosure:not([open])) {
+  margin-bottom: 0;
+}
+
+.artist-section:has(.artist-disclosure:not([open])) + .projects-section {
+  margin-top: calc(var(--cut-clearance) - var(--projects-ghost-top));
 }
 
 .artist-disclosure::details-content {
@@ -515,14 +527,14 @@ h3 {
 }
 
 .artist-disclosure-summary {
-  position: relative;
-  display: flex;
-  justify-content: flex-end;
-
-  width: 100%;
-  min-height: 44px;
-  cursor: pointer;
+  --scissors-width: clamp(48px, 5.4vw, 64px);
+  display: grid;
+  align-items: center;
+  height: 44px;
+  padding-inline: calc(var(--scissors-width) / 2);
   list-style: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .artist-disclosure-summary::-webkit-details-marker {
@@ -534,52 +546,142 @@ h3 {
 }
 
 .artist-disclosure-summary:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 10px;
+  outline: none;
 }
 
-.artist-disclosure-mark {
+.cut-track {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  overflow: hidden;
-  padding: 0 0 5px;
-  color: var(--muted);
-  font-family: var(--project-body-font);
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.2;
-  transition: color 180ms ease;
+  display: block;
+  height: 44px;
 }
 
-.artist-disclosure-mark::after {
+.cut-track::before {
   content: "";
   position: absolute;
-  left: 0;
-  bottom: 5px;
-  width: 100%;
+  inset: 50% 0 auto;
   height: 1px;
-  background: var(--noomo-ink-soft);
-  animation: navLineOut 260ms ease-in-out both;
+  background: repeating-linear-gradient(to right, var(--noomo-muted) 0 6px, transparent 6px 12px);
+  clip-path: inset(0 0 0 var(--cut-progress, 0%));
+  pointer-events: none;
 }
 
-.artist-disclosure-summary:hover .artist-disclosure-mark,
-.artist-disclosure-summary:focus-visible .artist-disclosure-mark,
-.artist-disclosure[open] .artist-disclosure-mark {
+.cut-handle {
+  position: absolute;
+  left: var(--cut-progress, 0%);
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: var(--scissors-width);
+  aspect-ratio: 58 / 64;
   color: var(--text);
+  cursor: grab;
+  transform: translate(-50%, -50%);
+  touch-action: pan-y;
 }
 
-.artist-disclosure-summary:hover .artist-disclosure-mark::after,
-.artist-disclosure-summary:focus-visible .artist-disclosure-mark::after,
-.artist-disclosure[open] .artist-disclosure-mark::after {
-  animation: navLineIn 260ms ease-in-out both;
+.cut-handle:active {
+  cursor: grabbing;
 }
 
+.artist-disclosure-summary:focus-visible .cut-handle {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.cut-scissors {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.cut-scissors .scissor-upper,
+.cut-scissors .scissor-lower {
+  transform-origin: 32px 32px;
+}
+
+.cut-scissors .scissor-upper {
+  transform: rotate(-30deg);
+}
+
+.cut-scissors .scissor-lower {
+  transform: rotate(30deg);
+}
+
+.artist-disclosure[open] .cut-track {
+  --cut-progress: 100%;
+}
+
+.artist-disclosure[open] .artist-disclosure-summary {
+  pointer-events: none;
+}
+
+.artist-disclosure[open] .cut-handle {
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+}
 
 .artist-disclosure-content {
   padding-top: clamp(28px, 7vw, 44px);
+}
+
+.artist-fold {
+  --fold-size: 38px;
+  --fold-scale: 0.64;
+  --fold-lift: 0deg;
+  display: block;
+  position: relative;
+  width: 80px;
+  height: 56px;
+  margin: clamp(32px, 5vw, 64px) 0 0 auto;
+  padding: 0;
+  border: 0;
+  background:
+    linear-gradient(to right, transparent, var(--noomo-line)) left bottom / calc(100% - var(--fold-size) * var(--fold-scale)) 1px no-repeat,
+    linear-gradient(to bottom, transparent, var(--noomo-line)) right top / 1px calc(100% - var(--fold-size) * var(--fold-scale)) no-repeat;
+  cursor: pointer;
+}
+
+.artist-fold::before,
+.artist-fold::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--fold-size);
+  height: var(--fold-size);
+  transform-origin: 100% 100%;
+  transform: scale(var(--fold-scale));
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.artist-fold::before {
+  clip-path: polygon(0 100%, 13% 10%, 100% 0);
+  background: linear-gradient(140deg, rgba(35, 27, 53, 0.24), transparent 72%);
+}
+
+.artist-fold::after {
+  /* The lifted tip bows inward between the bottom and right edges of the sheet. */
+  clip-path: path("M0 38 Q6 25 7 7 Q22 9 38 0 Z");
+  background: linear-gradient(135deg, var(--noomo-paper) 8%, white 30%, var(--noomo-paper-light) 43%, var(--noomo-muted) 54%);
+  transform: perspective(100px) rotate3d(1, -1, 0, var(--fold-lift)) scale(var(--fold-scale));
+}
+
+@media (hover: hover) {
+  .artist-fold:hover {
+    --fold-scale: 1;
+    --fold-lift: -14deg;
+  }
+}
+
+.artist-fold:focus-visible {
+  --fold-scale: 1;
+  --fold-lift: -14deg;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 #artist-body {
@@ -878,7 +980,7 @@ h3 {
 .projects-section-ghost {
   z-index: 0;
   left: var(--ghost-align-x);
-  top: clamp(-84px, -5vw, -44px);
+  top: var(--projects-ghost-top);
   color: rgba(24, 21, 32, 0.14);
 }
 
@@ -2699,6 +2801,11 @@ body.has-media-dialog {
     margin: 76px auto;
   }
 
+  .main-container {
+    --projects-ghost-top: -46px;
+    --cut-clearance: calc((76px + 86px + 20px + var(--projects-ghost-top)) / 2);
+  }
+
   .projects-section {
     width: 100%;
     margin: 86px 0;
@@ -2879,7 +2986,6 @@ body.has-media-dialog {
   }
 
   .projects-section-ghost {
-    top: -46px;
     left: 12px;
   }
 
@@ -2998,8 +3104,7 @@ body.has-media-dialog {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .artist-disclosure::details-content,
-  .artist-disclosure-mark-arrow {
+  .artist-disclosure::details-content {
     transition: none;
   }
 

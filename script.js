@@ -82,7 +82,9 @@ const openArtistDisclosureForTarget = (targetId, shouldScroll = false) => {
 
   if (shouldScroll) {
     window.setTimeout(() => {
-      target.scrollIntoView({ behavior: prefersReducedMotion.matches ? "auto" : "smooth", block: "start" });
+      if (disclosure.open && window.location.hash.slice(1) === targetId) {
+        target.scrollIntoView({ behavior: prefersReducedMotion.matches ? "instant" : "smooth", block: "start" });
+      }
     }, prefersReducedMotion.matches ? 0 : 760);
   }
 };
@@ -90,19 +92,155 @@ const openArtistDisclosureForTarget = (targetId, shouldScroll = false) => {
 const startArtistDisclosureBehavior = () => {
   const disclosure = document.querySelector("#artist-disclosure");
   const summary = disclosure?.querySelector(".artist-disclosure-summary");
-  if (!disclosure || !summary) return;
+  const track = summary?.querySelector(".cut-track");
+  const handle = track?.querySelector(".cut-handle");
+  const fold = disclosure?.querySelector(".artist-fold");
+  if (!handle || !fold) return;
 
-  const syncExpandedState = () => {
-    summary.setAttribute("aria-expanded", String(disclosure.open));
+  const cutThreshold = 0.4;
+  let progress = 0;
+  let drag = null;
+  let frame = 0;
+  let suppressPointerClick = false;
+  let hovered = false;
+  let inView = false;
+
+  const blades = [...handle.querySelectorAll(".scissor-upper, .scissor-lower")].map((blade) => {
+    const angle = blade.classList.contains("scissor-upper") ? -30 : 30;
+    return blade.animate(
+      [{ transform: `rotate(${angle}deg)` }, { transform: "rotate(0deg)" }],
+      { duration: 460, direction: "alternate", easing: "ease-in-out", iterations: Infinity }
+    );
+  });
+  const syncSnipping = () => {
+    const visible = inView && !document.hidden && !disclosure.open;
+    for (const blade of blades) {
+      blade.updatePlaybackRate(hovered || drag || frame ? 1.25 : 1);
+      if (visible && !prefersReducedMotion.matches) {
+        blade.play();
+      } else {
+        blade.pause();
+        if (prefersReducedMotion.matches) blade.currentTime = 0;
+      }
+    }
   };
-
-  summary.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-
-    event.preventDefault();
-    disclosure.open = !disclosure.open;
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    syncSnipping();
+  }).observe(summary);
+  document.addEventListener("visibilitychange", syncSnipping);
+  prefersReducedMotion.addEventListener("change", syncSnipping);
+  handle.addEventListener("pointerenter", (event) => {
+    hovered = event.pointerType !== "touch";
+    syncSnipping();
+  });
+  handle.addEventListener("pointerleave", () => {
+    hovered = false;
+    syncSnipping();
   });
 
+  const drawCut = (value) => {
+    progress = value;
+    summary.style.setProperty("--cut-progress", `${value * 100}%`);
+  };
+
+  const endDrag = () => {
+    if (!drag) return;
+    const { id } = drag;
+    drag = null;
+    if (handle.hasPointerCapture(id)) handle.releasePointerCapture(id);
+    syncSnipping();
+  };
+
+  const syncExpandedState = () => {
+    endDrag();
+    cancelAnimationFrame(frame);
+    frame = 0;
+    drawCut(disclosure.open ? 1 : 0);
+    summary.tabIndex = disclosure.open ? -1 : 0;
+    summary.setAttribute("aria-expanded", String(disclosure.open));
+    if (disclosure.open && document.activeElement === summary) {
+      document.getElementById("artist-body").focus({ preventScroll: true });
+    }
+    syncSnipping();
+  };
+
+  const finishCut = () => {
+    if (frame || disclosure.open) return;
+    endDrag();
+    const from = progress;
+    const startTime = performance.now();
+    const duration = 760 * (1 - from);
+    const step = (now) => {
+      const elapsed = Math.min(1, (now - startTime) / duration);
+      if (prefersReducedMotion.matches || elapsed >= 1 || disclosure.open) {
+        disclosure.open = true;
+        syncExpandedState();
+        return;
+      }
+      drawCut(from + (1 - from) * elapsed);
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    syncSnipping();
+  };
+
+  const closeChapter = () => {
+    if (disclosure.contains(document.getElementById(window.location.hash.slice(1)))) {
+      window.history.replaceState(window.history.state, "", "#artist");
+    }
+    disclosure.open = false;
+    syncExpandedState();
+    summary.focus({ preventScroll: true });
+    summary.scrollIntoView({ behavior: "instant", block: "center" });
+  };
+
+  handle.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    suppressPointerClick = false;
+    if (disclosure.open || frame) return;
+    drag = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startProgress: progress,
+      width: track.getBoundingClientRect().width,
+    };
+    handle.setPointerCapture(event.pointerId);
+    syncSnipping();
+  });
+
+  const moveCut = (event) => {
+    if (event.pointerId !== drag?.id) return;
+    const dx = event.clientX - drag.startX;
+    if (Math.abs(dx) > 3 || Math.abs(event.clientY - drag.startY) > 3) suppressPointerClick = true;
+    if (!suppressPointerClick || !drag.width) return;
+    // Only advance: pulling back cannot restore an already cut part of the line.
+    drawCut(Math.max(progress, Math.min(cutThreshold, drag.startProgress + dx / drag.width)));
+    if (progress >= cutThreshold) finishCut();
+  };
+  handle.addEventListener("pointermove", moveCut);
+  handle.addEventListener("pointerup", (event) => {
+    if (event.pointerId !== drag?.id) return;
+    moveCut(event);
+    endDrag();
+  });
+  const cancelDrag = (event) => {
+    if (event.pointerId !== drag?.id) return;
+    suppressPointerClick = true;
+    endDrag();
+  };
+  handle.addEventListener("pointercancel", cancelDrag);
+  handle.addEventListener("lostpointercapture", cancelDrag);
+
+  summary.addEventListener("click", (event) => {
+    event.preventDefault();
+    // Keyboard and assistive activation generate a click with no pointer sequence.
+    if (event.detail && (suppressPointerClick || !handle.contains(event.target))) return;
+    if (disclosure.open) closeChapter();
+    else finishCut();
+  });
+  fold.addEventListener("click", closeChapter);
   disclosure.addEventListener("toggle", syncExpandedState);
   syncExpandedState();
   openArtistDisclosureForTarget(window.location.hash.slice(1), true);

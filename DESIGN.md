@@ -155,7 +155,7 @@ Skill cards are intentionally sparse content groups with no default box fill: ic
 
 ### Artist Disclosure
 
-The artist introduction is a single expandable chapter. Its closed state keeps the hello ghost, eyebrow, artist heading, and a quiet `More →` control visible. Only the More control triggers the disclosure; the heading remains non-interactive. The open state reveals the biography, Skills, Education, Industry, and future artist-context sections in one continuous flow. Use the native details/summary semantics, preserve a clear focus ring, and automatically open the chapter when a navigation link targets content inside it.
+The artist introduction is a single expandable chapter. A horizontal pair of ink scissors starts at the left end of a dashed cut line between the artist heading and Projects. Dragging cuts the line. Releasing before 40% holds the cut in place for the next drag. Reaching 40% finishes the cut automatically, then opens the biography, Skills, Education, and Industry in one continuous flow. The folded paper corner below Industry curls on hover or keyboard focus. Activating it closes the chapter, resets the scissors, and returns focus to the cut line. Preserve native details/summary semantics, a single-click and keyboard alternative, reduced-motion support, and direct navigation to sections inside the chapter.
 
 ### Resume Rows
 

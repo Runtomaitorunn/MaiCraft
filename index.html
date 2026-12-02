@@ -74,15 +74,28 @@
             role="button"
             aria-expanded="false"
             aria-controls="artist-disclosure-content"
+            aria-label="Artist details"
+            data-i18n-attr="aria-label:artist.disclosureLabel"
           >
-            <span class="artist-disclosure-mark">
-              <span>More</span>
-              <span class="artist-disclosure-mark-arrow" aria-hidden="true">→</span>
+            <span class="cut-track" aria-hidden="true">
+              <span class="cut-handle">
+                <svg class="cut-scissors" viewBox="0 0 58 64" fill="none" stroke="currentColor"
+                  stroke-width="4.7" stroke-linecap="round" focusable="false">
+                  <g class="scissor-lower">
+                    <circle cx="12" cy="21.6" r="9.4" />
+                    <path d="M12 31 53.2 33.1" />
+                  </g>
+                  <g class="scissor-upper">
+                    <circle cx="12" cy="42.4" r="9.4" />
+                    <path d="M12 33 53.2 30.9" />
+                  </g>
+                </svg>
+              </span>
             </span>
           </summary>
 
           <div class="artist-disclosure-content" id="artist-disclosure-content">
-            <div id="artist-body"></div>
+            <div id="artist-body" tabindex="-1"></div>
 
             <section class="skills-section" id="skills">
               <p class="section-ghost" data-i18n="skills.ghost" aria-hidden="true"></p>
@@ -98,6 +111,9 @@
               <p class="section-ghost" data-i18n="industry.ghost" aria-hidden="true"></p>
               <div class="resume-list" id="industry-list"></div>
             </section>
+            <button class="artist-fold" type="button" aria-controls="artist-disclosure-content"
+              aria-label="Collapse artist details"
+              data-i18n-attr="aria-label:artist.collapseLabel,title:artist.collapseLabel"></button>
           </div>
         </details>
       </section>

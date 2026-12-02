@@ -47,6 +47,8 @@
         "ghost": "hello :)",
         "eyebrow": "About Mai",
         "heading": "I build spatial interfaces, web systems, and visual stories",
+        "disclosureLabel": "Artist details",
+        "collapseLabel": "Collapse artist details",
         "body": [
           "I'm currently working as a research assistant at HKUST <a href=\"https://vis.cse.ust.hk/\" target=\"_blank\" rel=\"noopener\">VISLab</a>, exploring XR and HCI for immersive learning, and as a freelance creative technologist, building interactive prototypes and media systems for clients.",
           "The through-line is hands-on craft: Unity scenes, interface logic, motion, narrative structure, and the small technical decisions that make an experience feel understandable."
@@ -830,6 +832,8 @@
         "ghost": "中文占位 :)",
         "eyebrow": "关于 MAI",
         "heading": "中文占位：创意技术、设计与研究",
+        "disclosureLabel": "个人介绍与经历",
+        "collapseLabel": "收起个人介绍与经历",
         "body": [
           "中文占位：这里将来填写中文个人介绍。",
           "中文占位：这里将来填写中文作品与实践说明。"
