@@ -1001,9 +1001,9 @@ a.project-card:is(:hover, :focus-visible) {
   font-family: var(--project-body-font);
 }
 
-.projects-section-ghost {
+.projects-section-ghost,
+.project-group-ghost {
   z-index: 0;
-  color: rgba(24, 21, 32, 0.14);
 }
 
 .projects-intro,
@@ -1047,11 +1047,6 @@ a.project-card:is(:hover, :focus-visible) {
 .project-group > :not(.section-ghost) {
   position: relative;
   z-index: 1;
-}
-
-.project-group-ghost {
-  z-index: 0;
-  color: rgba(24, 21, 32, 0.12);
 }
 
 .project-group--playground {
