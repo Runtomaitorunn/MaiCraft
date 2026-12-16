@@ -22,6 +22,8 @@
   --noomo-paper-menu: #dbe0ef;
   --noomo-ink: #181520;
   --noomo-ink-soft: #231b35;
+  --scrap-orange: #FF7A2B;
+  --scrap-blue: #829DAF;
   --noomo-muted: #6d6d76;
   --noomo-fade: #a5a5ae;
   --noomo-line: rgba(24, 21, 32, 0.2);
@@ -46,9 +48,6 @@
   --project-display-font: "NeueMachina", "Montserrat", Arial, sans-serif;
   --project-body-font: "NeueRoman", "Work Sans", Arial, sans-serif;
   --max: 1100px;
-  --section-width: min(var(--max), calc(100vw - 36px));
-  --ghost-align-offset: min(88px, calc(8vw - 2.88px));
-  --ghost-align-x: calc((100vw - var(--section-width)) / 2 + var(--ghost-align-offset));
   color-scheme: light;
 }
 
@@ -391,9 +390,11 @@ video {
 }
 
 .main-container {
-  --projects-ghost-top: clamp(-84px, -5vw, -44px);
-  /* Split both section margins and the extra breathing room at the visible Projects title. */
-  --cut-clearance: calc((110px + 120px + 32px + var(--projects-ghost-top)) / 2);
+  container-type: inline-size;
+  --section-width: min(var(--max), 100cqi - 36px);
+  --ghost-gap: 14px;
+  /* Keep the cut line midway between the closed introduction and Projects. */
+  --cut-clearance: clamp(89px, 131px - 2.5vw, 109px);
   position: relative;
   display:flex;
   flex-direction: column;
@@ -456,14 +457,17 @@ h3 {
 
 .section {
   position: relative;
-  width: min(var(--max), calc(100% - 36px));
+  width: var(--section-width);
   margin: 110px auto;
 }
 
 .section-ghost {
-  position: absolute;
+  position: relative;
+  /* Align to the main column even inside full-width Projects and narrow Contact. */
+  left: calc((100% - var(--section-width)) / 2);
+  width: var(--section-width);
   z-index: -1;
-  margin: 0;
+  margin: 0 0 var(--ghost-gap);
   color: var(--ghost);
   font-family: var(--project-display-font);
   font-size: clamp(4.4rem, 12vw, 8rem);
@@ -474,6 +478,8 @@ h3 {
 }
 
 .section-ghost.rotate {
+  position: absolute;
+  width: auto;
   left: -250px;
   top: 120px;
   transform: rotate(-90deg);
@@ -539,7 +545,7 @@ h3 {
 }
 
 .artist-section:has(.artist-disclosure:not([open])) + .projects-section {
-  margin-top: calc(var(--cut-clearance) - var(--projects-ghost-top));
+  margin-top: var(--cut-clearance);
 }
 
 .artist-disclosure::details-content {
@@ -590,8 +596,11 @@ h3 {
   content: "";
   position: absolute;
   inset: 50% 0 auto;
-  height: 1px;
-  background: repeating-linear-gradient(to right, var(--noomo-muted) 0 6px, transparent 6px 12px);
+  height: 1.5px;
+  transform: translateY(-50%);
+  /* Fit whole dashes so the far end never finishes on a sliver. */
+  background: linear-gradient(to right, var(--noomo-muted) 12px, transparent 12px)
+    left center / 22px 100% round no-repeat;
   clip-path: inset(0 0 0 var(--cut-progress, 0%));
   pointer-events: none;
 }
@@ -677,7 +686,6 @@ h3 {
   top: 50%;
   margin-left: calc(var(--scissors-width) * 0.13);
   pointer-events: none;
-  background: var(--noomo-ink-soft);
 }
 
 .artist-disclosure-content {
@@ -742,15 +750,8 @@ h3 {
 .artist-detail-section {
   position: relative;
   display: block;
-  margin-top: clamp(78px, 10vw, 118px);
-  padding-top: 22px;
+  margin-top: clamp(32px, 5vw, 56px);
   scroll-margin-top: clamp(82px, 12vh, 132px);
-}
-
-.skills-section .section-ghost,
-.artist-detail-section .section-ghost {
-  left: 0;
-  top: -62px;
 }
 
 .resume-list {
@@ -849,6 +850,9 @@ h3 {
 }
 
 #skill-cards {
+  --skill-card-padding: 34px;
+  /* Measure the gap to the icons while keeping the full card hover area. */
+  margin-top: calc(-1 * var(--skill-card-padding));
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: start;
@@ -859,7 +863,7 @@ h3 {
   isolation: isolate;
   position: relative;
   overflow: visible;
-  padding: 34px;
+  padding: var(--skill-card-padding) 34px;
   background: transparent;
   border: 0;
   border-radius: 6px;
@@ -994,7 +998,7 @@ h3 {
 .projects-section {
   width: 100%;
   max-width: none;
-  margin: 120px 0;
+  margin: clamp(40px, 5vw, 56px) 0;
   padding: 0;
   overflow: visible;
   color: var(--noomo-ink);
@@ -1004,8 +1008,6 @@ h3 {
 
 .projects-section-ghost {
   z-index: 0;
-  left: var(--ghost-align-x);
-  top: var(--projects-ghost-top);
   color: rgba(24, 21, 32, 0.14);
 }
 
@@ -1045,7 +1047,6 @@ h3 {
   position: relative;
   isolation: isolate;
   display: grid;
-  gap: 22px;
 }
 
 .project-group > :not(.section-ghost) {
@@ -1055,8 +1056,6 @@ h3 {
 
 .project-group-ghost {
   z-index: 0;
-  left: clamp(-12px, -1vw, 0px);
-  top: clamp(-76px, -5vw, -44px);
   color: rgba(24, 21, 32, 0.12);
 }
 
@@ -1065,7 +1064,7 @@ h3 {
 }
 
 .project-group-title {
-  margin: 0;
+  margin: 0 0 22px;
   font-size: clamp(2.2rem, 6vw, 4.8rem);
 }
 
@@ -1283,11 +1282,6 @@ button.project-card {
 .contact-section {
   width: min(560px, calc(100% - 36px));
   margin-bottom: 70px;
-}
-
-.contact-section .section-ghost {
-  left: calc(var(--ghost-align-x) - ((100vw - min(560px, calc(100vw - 36px))) / 2));
-  top: -100px;
 }
 
 .contact-links {
@@ -2822,13 +2816,13 @@ body.has-media-dialog {
   }
 
   .section {
-    width: min(100% - 24px, var(--max));
+    width: var(--section-width);
     margin: 76px auto;
   }
 
   .main-container {
-    --projects-ghost-top: -46px;
-    --cut-clearance: calc((76px + 86px + 20px + var(--projects-ghost-top)) / 2);
+    --section-width: calc(100cqi - 24px);
+    --cut-clearance: 68px;
   }
 
   .artist-section:has(> .artist-disclosure[open]) .artist-intro {
@@ -2841,7 +2835,7 @@ body.has-media-dialog {
 
   .projects-section {
     width: 100%;
-    margin: 86px 0;
+    margin: 40px 0;
     padding: 0;
   }
 
@@ -2962,7 +2956,7 @@ body.has-media-dialog {
   }
 
   .section-ghost {
-    font-size: clamp(4rem, 18vw, 6rem);
+    font-size: min(17.5vw, 6rem);
   }
 
   .section-ghost.rotate {
@@ -2970,11 +2964,14 @@ body.has-media-dialog {
     left: auto;
     top: auto;
     transform: none;
-    margin-bottom: -12px;
+  }
+
+  #skill-cards {
+    --skill-card-padding: 24px;
   }
 
   .skill-card {
-    padding: 24px 18px;
+    padding-inline: 18px;
   }
 
   .resume-list {
@@ -3009,22 +3006,6 @@ body.has-media-dialog {
   .resume-entry-period::before,
   .resume-entry-location::before {
     content: none;
-  }
-
-  .contact-section .section-ghost,
-  .skills-section .section-ghost,
-  .artist-detail-section .section-ghost {
-    top: -46px;
-    left: 0;
-  }
-
-  .projects-section-ghost {
-    left: 12px;
-  }
-
-  .project-group-ghost {
-    top: -44px;
-    left: 0;
   }
 }
 

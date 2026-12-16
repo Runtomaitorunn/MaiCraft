@@ -168,9 +168,12 @@ const startArtistDisclosureBehavior = () => {
   };
 
   const between = (min, max) => min + Math.random() * (max - min);
+  const scrapColors = ["var(--noomo-ink)", "var(--scrap-orange)", "var(--scrap-blue)"];
+  let scrapIndex = 0;
   const releaseScrap = (value) => {
     const scrap = document.createElement("span");
     scrap.className = "cut-scrap";
+    scrap.style.backgroundColor = scrapColors[scrapIndex++ % scrapColors.length];
     scrap.style.left = `${value * 100}%`;
     scrap.style.width = `${between(3, 6)}px`;
     scrap.style.height = `${between(2, 4)}px`;
@@ -183,7 +186,6 @@ const startArtistDisclosureBehavior = () => {
     const phase = between(0, 2 * Math.PI);
     const flutterRate = between(7, 13);
     const spin = between(-220, 220);
-    const gray = between(45, 130);
     const fadeStart = between(0.60, 0.78);
     const poses = Array.from({ length: 17 }, (_, index) => {
       const t = index / 16;
@@ -194,11 +196,9 @@ const startArtistDisclosureBehavior = () => {
       const x = kickX * dampedTime + 10 * t * Math.sin(flutter);
       const y = fallSpeed * seconds + (kickY - fallSpeed) * dampedTime;
       const face = Math.cos(flutter);
-      const shade = Math.round(gray + 32 * (1 + face));
       const fade = Math.max(0, (t - fadeStart) / (1 - fadeStart));
       return {
         transform: `translate(${x}px, ${y}px) rotate(${spin * seconds + 18 * Math.sin(flutter)}deg) scaleX(${0.22 + 0.78 * Math.abs(face)})`,
-        backgroundColor: `rgb(${shade} ${shade} ${shade})`,
         opacity: 1 - fade * fade * (3 - 2 * fade),
       };
     });
@@ -958,6 +958,7 @@ const renderSite = (localeContent, locale) => {
   document.title = localeContent.meta.title;
 
   applyTextBindings(localeContent);
+  document.querySelector(".projects-intro").hidden = !localeContent.projectsSection.eyebrow;
   revealHeroTitle();
   renderNav(localeContent.nav);
   renderParagraphs(localeContent.artist.body);

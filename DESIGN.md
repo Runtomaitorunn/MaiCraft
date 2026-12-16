@@ -7,6 +7,8 @@ colors:
   noomo-paper-menu: "#dbe0ef"
   noomo-ink: "#181520"
   noomo-ink-soft: "#231b35"
+  scrap-orange: "#FF7A2B"
+  scrap-blue: "#829DAF"
   noomo-muted: "#6d6d76"
   noomo-line: "#18152033"
   noomo-card: "#ffffff29"
@@ -107,7 +109,7 @@ The whole site uses a Noomo-inspired cold paper palette: mist blue surfaces (#c9
 
 ### Named Rules
 
-**The Ink Discipline Rule.** Use deep ink for hierarchy, action, and active states. Avoid adding extra accent colors unless they come from real project media.
+**The Ink Discipline Rule.** Use deep ink for hierarchy, action, and active states. Reserve orange (#FF7A2B) and blue-gray (#829DAF) for the paper scraps. Let project media supply other accent colors.
 
 **The Cold Paper Rule.** All sections live in the mist-blue paper palette. Do not reintroduce a dark section unless a specific project page needs a media-led exception.
 
@@ -155,13 +157,17 @@ The hero opens with a video and a poster fallback. A clear central ellipse exten
 
 The identity title uses a dedicated local Montserrat font face and stays visually hidden, with its layout space reserved, until that face loads. If loading fails, reveal it with a fixed system fallback so there is no later font swap. Keep this readiness behavior free of scale or size animations. Chinese characters use the system's Han glyph fallback.
 
+### Section Ghost Text
+
+Horizontal ghost labels share the left edge of the main column and leave 14px before the first visible content. In Skills, measure to the icons inside the cards. The desktop greeting stays vertical beside the introduction.
+
 ### Skill Cards
 
 Skill cards are intentionally sparse content groups with no default box fill: icon monogram, title, and grouped tool capsules sit directly on the cold paper surface. Avoid paragraph body copy inside the cards; the tool taxonomy should carry the technical proof. Hover should use the same box-shadow implementation as project cards on the skill card itself, while the pseudo-element only renders the top lamp; avoid visible card rectangles, rules, or shifting titles.
 
 ### Artist Disclosure
 
-The artist introduction is a single expandable chapter. Small horizontal ink scissors sit at the start of a dashed line between the artist heading and Projects. At rest the blades snip twice, then hold open. Hover accelerates this loop slightly. While dragging, the blades snip evenly and the handle follows the pointer in either direction. Evaluate the 40% threshold on release. Below it, a quick forward release coasts briefly and can be caught again. A slow release holds its position. Forward travel releases irregular clusters of one to three scraps with gaps of bare line. Scraps kick away from the blades, lose speed, flutter downward, and fade late in their flight. Their gray tone follows each turn. At or above the threshold, finish the remaining distance with the same steady snip, fade the scissors at the right edge, and reveal the biography, Skills, Education, and Industry. A lowercase fold text button sits below Industry at the right edge. Activating it closes the chapter, resets the scissors, and returns focus to the cut line. Preserve native details/summary keyboard activation, reduced-motion support, and direct navigation to sections inside the chapter.
+The artist introduction is a single expandable chapter. Small horizontal ink scissors sit at the start of a dashed line between the artist heading and Projects. At rest the blades snip twice, then hold open. Hover accelerates this loop slightly. While dragging, the blades snip evenly and the handle follows the pointer in either direction. Evaluate the 40% threshold on release. Below it, a quick forward release coasts briefly and can be caught again. A slow release holds its position. Forward travel releases irregular clusters of one to three scraps with gaps of bare line. Scraps kick away from the blades, lose speed, flutter downward, and fade late in their flight. Successive scraps cycle through deep ink, orange, and blue-gray. Each scrap keeps its color as it turns. At or above the threshold, finish the remaining distance with the same steady snip, fade the scissors at the right edge, and reveal the biography, Skills, Education, and Industry. A lowercase fold text button sits below Industry at the right edge. Activating it closes the chapter, resets the scissors, and returns focus to the cut line. Preserve native details/summary keyboard activation, reduced-motion support, and direct navigation to sections inside the chapter.
 
 ### Resume Rows
 
