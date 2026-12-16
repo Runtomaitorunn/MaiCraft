@@ -247,18 +247,19 @@ const startArtistDisclosureBehavior = () => {
 
   const finishCut = () => {
     const before = !prefersReducedMotion.matches && heading?.getBoundingClientRect();
+    const fontSize = before && getComputedStyle(heading).fontSize;
     // Keep the fading scissors and scraps at the cut line as the portrait takes its space.
     summary.style.top = `${summary.offsetTop}px`;
     disclosure.open = true;
     if (!before || !portrait) return;
 
-    // Use the final line breaks throughout the slide. The photo follows the same moving edge.
     const after = heading.getBoundingClientRect();
-    const offset = `translate(${before.left - after.left}px, ${before.top - after.top}px)`;
     const timing = { duration: 620, easing: "cubic-bezier(0.33, 0.4, 0.2, 1)" };
     introAnimations = [
-      heading.animate({ transform: [offset, "translate(0, 0)"] }, timing),
-      portrait.animate({ clipPath: ["inset(0 100% 0 0)", "inset(0 0% 0 0)"] }, timing),
+      heading.animate([
+        { offset: 0, marginLeft: `${before.left - after.left}px`, marginTop: "0px", fontSize },
+      ], timing),
+      portrait.animate({ transform: ["scale(0)", "scale(1)"] }, timing),
     ];
   };
 
@@ -455,6 +456,38 @@ const createSkillIcon = (type, fallback) => {
 
 const isVideoAsset = (path = "") => /\.(mp4|webm|mov)$/i.test(path);
 
+const createSkillInk = (card, [x, y]) => {
+  const ink = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  ink.setAttribute("class", "skill-ink");
+  ink.setAttribute("aria-hidden", "true");
+  ink.innerHTML = `
+    <use href="#skill-stroke" style="transform: scale(${x}, ${y})" />
+    <use href="#skill-shade" fill="url(#skill-dots)" style="transform: scale(${-x}, ${-y})" />
+    <use href="#skill-spark" style="transform: scale(${x}, ${y})" />
+  `;
+  const [stroke, shade, spark] = ink.children;
+  const span = () => `${62 + Math.random() * 22}%`;
+  const arrange = () => {
+    for (const edge of [stroke, shade]) {
+      edge.setAttribute("width", span());
+      edge.setAttribute("height", span());
+    }
+    spark.setAttribute("x", `${10 + Math.random() * 48}%`);
+  };
+  arrange();
+  card.addEventListener("pointerenter", arrange);
+  return ink;
+};
+
+const addCardInk = (cards) => {
+  const corners = [];
+  for (const card of cards) {
+    if (!corners.length) corners.push([1, 1], [-1, 1], [1, -1], [-1, -1]);
+    const [corner] = corners.splice(Math.floor(Math.random() * corners.length), 1);
+    card.append(createSkillInk(card, corner));
+  }
+};
+
 const renderSkills = (skills) => {
   const container = document.querySelector("#skill-cards");
   if (!container) return;
@@ -503,6 +536,7 @@ const renderSkills = (skills) => {
     card.append(icon, title, tools);
     container.append(card);
   });
+  addCardInk(container.children);
 };
 
 const renderResumeEntries = (containerId, entries = []) => {
@@ -677,6 +711,7 @@ const renderProjects = (projects, separator, categories, actionLabels) => {
     group.append(heading, grid);
     container.append(group);
   });
+  addCardInk(container.querySelectorAll("a.project-card"));
 };
 
 const renderContactLinks = (links) => {
