@@ -41,6 +41,11 @@ typography:
     fontSize: "0.78rem"
     fontWeight: 600
     letterSpacing: "0"
+  artist-label:
+    fontFamily: "Slidefu, NeueRoman, Work Sans, Arial, sans-serif"
+    fontSize: "0.78rem"
+    fontWeight: 600
+    letterSpacing: "0"
 rounded:
   none: "0"
   pill: "999px"
@@ -122,6 +127,7 @@ The whole site uses a Noomo-inspired cold paper palette: mist blue surfaces (#c9
 - **Title** (300 to 600, `1.15rem` to `1.45rem`): Skill and project titles.
 - **Body** (400, `16px`, 1.6): Artist copy, summaries, and project descriptions. Keep paragraph lines comfortably scannable.
 - **Label** (600, `0.78rem`, uppercase allowed): Kicker, section eyebrow, and metadata. Use sparingly, not above every possible block.
+- **About label** uses the local Slidefu Regular (演示佛系体) subset only for 叶麦. The Latin text and parentheses retain the standard label face and the capitalization in the copy.
 
 ### Named Rules
 

@@ -97,6 +97,9 @@ const startArtistDisclosureBehavior = () => {
   const fold = disclosure?.querySelector(".artist-fold");
   if (!handle || !fold) return;
 
+  const heading = document.querySelector(".artist-heading");
+  const portrait = document.querySelector(".artist-portrait");
+  let introAnimations = [];
   const cutThreshold = 0.4;
   let progress = 0;
   let drag = null;
@@ -236,6 +239,29 @@ const startArtistDisclosureBehavior = () => {
     }
   };
 
+  const cancelIntro = () => {
+    introAnimations.forEach((animation) => animation.cancel());
+    introAnimations = [];
+  };
+  prefersReducedMotion.addEventListener("change", cancelIntro);
+
+  const finishCut = () => {
+    const before = !prefersReducedMotion.matches && heading?.getBoundingClientRect();
+    // Keep the fading scissors and scraps at the cut line as the portrait takes its space.
+    summary.style.top = `${summary.offsetTop}px`;
+    disclosure.open = true;
+    if (!before || !portrait) return;
+
+    // Use the final line breaks throughout the slide. The photo follows the same moving edge.
+    const after = heading.getBoundingClientRect();
+    const offset = `translate(${before.left - after.left}px, ${before.top - after.top}px)`;
+    const timing = { duration: 620, easing: "cubic-bezier(0.33, 0.4, 0.2, 1)" };
+    introAnimations = [
+      heading.animate({ transform: [offset, "translate(0, 0)"] }, timing),
+      portrait.animate({ clipPath: ["inset(0 100% 0 0)", "inset(0 0% 0 0)"] }, timing),
+    ];
+  };
+
   const syncExpandedState = () => {
     endDrag();
     cancelAnimationFrame(frame);
@@ -244,7 +270,11 @@ const startArtistDisclosureBehavior = () => {
     drawCut(disclosure.open ? 1 : 0);
     distanceToScrap = between(6, 15);
     clusterRemaining = 1;
-    if (!disclosure.open) track.querySelectorAll(".cut-scrap").forEach((scrap) => scrap.remove());
+    if (!disclosure.open) {
+      cancelIntro();
+      summary.style.removeProperty("top");
+      track.querySelectorAll(".cut-scrap").forEach((scrap) => scrap.remove());
+    }
     summary.tabIndex = disclosure.open ? -1 : 0;
     summary.setAttribute("aria-expanded", String(disclosure.open));
     if (disclosure.open) requestAnimationFrame(focusOpenChapter);
@@ -280,7 +310,7 @@ const startArtistDisclosureBehavior = () => {
       if (t === 1) {
         frame = 0;
         coasting = false;
-        if (finish) disclosure.open = true;
+        if (finish) finishCut();
         syncSnipping();
         return;
       }

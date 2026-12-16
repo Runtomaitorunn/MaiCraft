@@ -45,7 +45,8 @@
       },
       "artist": {
         "ghost": "hello :)",
-        "eyebrow": "About Mai",
+        "eyebrow": "ABOUT YE Mai (叶麦)",
+        "portraitAlt": "Ye Mai in sunglasses",
         "heading": "I build spatial interfaces, web systems, and visual stories",
         "disclosureLabel": "Artist details",
         "collapseLabel": "Collapse artist details",
@@ -831,6 +832,7 @@
       "artist": {
         "ghost": "中文占位 :)",
         "eyebrow": "关于 MAI",
+        "portraitAlt": "戴着墨镜的 Ye Mai",
         "heading": "中文占位：创意技术、设计与研究",
         "disclosureLabel": "个人介绍与经历",
         "collapseLabel": "收起个人介绍与经历",
