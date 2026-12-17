@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,200;0,300;0,500;0,600;1,400&family=Roboto:wght@300;400;500&family=Work+Sans:wght@300;400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,200;0,300;0,500;0,600;1,400&family=Roboto:wght@300;400;500&family=Work+Sans:wght@300;400;500;600&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
@@ -160,37 +160,27 @@
               <div class="experience-heading">
                 <p class="section-ghost" id="experience-title" role="heading" aria-level="2">experience</p>
                 <div class="experience-switch" role="group" aria-labelledby="experience-title">
-                  <button type="button" aria-controls="experience-map" aria-pressed="true">Map</button>
-                  <button type="button" aria-controls="experience-full" aria-pressed="false">List</button>
+                  <button type="button" aria-controls="experience-map" aria-pressed="true">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3Z M9 3v15 M15 6v15"/>
+                      <circle cx="15" cy="11" r="3"/>
+                    </svg>
+                    <span>Map</span>
+                  </button>
+                  <button type="button" aria-controls="experience-full" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M9 5h13 M9 12h13 M9 19h13"/>
+                      <circle cx="3.5" cy="5" r="1.7"/>
+                      <circle cx="3.5" cy="12" r="1.7"/>
+                      <circle cx="3.5" cy="19" r="1.7"/>
+                    </svg>
+                    <span>List</span>
+                  </button>
                 </div>
               </div>
               <div id="experience-map">
               <div class="journey-map" tabindex="0" role="group">
-                <svg class="journey-land" aria-hidden="true">
-                  <defs>
-                    <pattern id="map-dots" width="5" height="5" patternUnits="userSpaceOnUse">
-                      <rect width="5" height="5" fill="#aabbdf"/>
-                      <circle cx="2.5" cy="2.5" r="1" fill="#728ac6"/>
-                    </pattern>
-                    <mask id="map-coast" style="mask-type:alpha">
-                      <g>
-                        <use href="assets/brand/experience-map.svg#land" x="-1800"/>
-                        <use href="assets/brand/experience-map.svg#land"/>
-                        <use href="assets/brand/experience-map.svg#land" x="1800"/>
-                      </g>
-                    </mask>
-                  </defs>
-                  <rect width="100%" height="100%" fill="url(#map-dots)" mask="url(#map-coast)"/>
-                </svg>
-                <svg aria-hidden="true">
-                  <path class="journey-track"/>
-                  <path class="journey-flight"/>
-                  <g class="journey-plane" visibility="hidden">
-                    <path fill="#ff7a2b" d="M18 0L-14-11-8 0-14 11Z"/>
-                    <path fill="#b94210" d="M18 0L-8 0-14 11Z"/>
-                    <path fill="#ffcf9c" d="M18 0L-6 3-8 0Z"/>
-                  </g>
-                </svg>
+                <canvas class="journey-land" aria-hidden="true"></canvas>
               </div>
               <div class="journey-tools">
                 <button type="button" data-zoom="fit">

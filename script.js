@@ -523,7 +523,7 @@ const renderSkills = (skills) => {
   });
 };
 
-const renderResumeEntries = (containerId, entries = []) => {
+const renderResumeEntries = (containerId, entries = [], showLocation = true) => {
   const container = document.querySelector(`#${containerId}`);
   if (!container) return;
 
@@ -585,7 +585,7 @@ const renderResumeEntries = (containerId, entries = []) => {
       meta.append(period);
     }
 
-    if (entry.location) {
+    if (showLocation && entry.location) {
       const location = document.createElement("span");
       location.className = "resume-entry-location";
       location.textContent = entry.location;
@@ -989,7 +989,7 @@ const renderSite = (localeContent, locale) => {
   renderSkills(localeContent.skills.items);
   renderResumeEntries("education-list", localeContent.education.items);
   renderResumeEntries("industry-list", localeContent.industry.items);
-  startExperience(localeContent, locale, entries => renderResumeEntries("experience-list", entries));
+  startExperience(localeContent, locale, entries => renderResumeEntries("experience-list", entries, false));
   renderProjects(
     localeContent.projects,
     localeContent.projectsSection.metaSeparator,
