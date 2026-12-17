@@ -49,6 +49,7 @@
         "portraitAlt": "Ye Mai in sunglasses",
         "heading": "I build spatial interfaces, web systems, and visual stories",
         "disclosureLabel": "Artist details",
+        "dragHint": "Drag to discover more",
         "collapseLabel": "Collapse artist details",
         "body": [
           "I'm currently working as a research assistant at HKUST <a href=\"https://vis.cse.ust.hk/\" target=\"_blank\" rel=\"noopener\">VISLab</a>, exploring XR and HCI for immersive learning, and as a freelance creative technologist, building interactive prototypes and media systems for clients.",
@@ -835,6 +836,7 @@
         "portraitAlt": "戴着墨镜的 Ye Mai",
         "heading": "中文占位：创意技术、设计与研究",
         "disclosureLabel": "个人介绍与经历",
+        "dragHint": "拖动剪刀，了解更多",
         "collapseLabel": "收起个人介绍与经历",
         "body": [
           "中文占位：这里将来填写中文个人介绍。",

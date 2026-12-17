@@ -168,6 +168,8 @@ Skill icons, titles and grouped tool capsules sit directly on the cold paper. On
 
 ### Artist Disclosure
 
+The italic “Drag to discover more” hint sits 8px below the dashed line, just to the right of the scissors. Fade it out over the first 2% of the cut and restore it when the scissors return to the start.
+
 When the cut finishes, the full portrait scales up at its natural 3:4 aspect ratio. The heading shifts right over the same 620ms. Keep the right edge fixed and let the browser wrap whole words as the column narrows. The text stays fully opaque throughout. Direct links and reduced motion show the final layout immediately.
 
 On portrait hover, an indigo stroke and a halftone shadow mark opposite corners. Vary the corners, stroke lengths and lightning position on each pointer entry. Keep the lightning along the bottom edge, clear of the name above. Only the ink jitters, in three steps over 420ms. Keep it still when visitors prefer reduced motion.
@@ -218,7 +220,7 @@ Expanded media uses an image-sized, transparent dialog with no border or padding
 
 ### Contact Links
 
-Contact links are stationary pills with light paper labels on soft ink. Keep labels short and explicit, such as Email, GitHub, LinkedIn or Itch.io. On hover or keyboard focus, a stepped pixel mask sweeps left to right over 520ms, swapping the text and fill colors together. Reverse the sweep over 360ms on exit. Keep the keyboard outline visible. Touch and reduced motion use the same color swap immediately.
+Contact links are stationary pills with light paper labels on soft ink. Keep labels short and explicit, such as Email, GitHub, LinkedIn or Itch.io. On hover or keyboard focus, a stepped pixel mask sweeps left to right over 520ms, swapping the text and fill colors together. Reverse the sweep over 360ms on exit. Keep the pale base and rounded edge fixed throughout the sweep. Only keyboard focus adds an outline. Touch and reduced motion use the same color swap immediately.
 
 ## 6. Do's and Don'ts
 
