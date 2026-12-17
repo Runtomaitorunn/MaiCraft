@@ -156,14 +156,25 @@
               <div id="skill-cards"></div>
             </section>
 
-            <section class="artist-detail-section resume-section" id="education">
-              <p class="section-ghost" data-i18n="education.ghost" aria-hidden="true"></p>
-              <div class="resume-list" id="education-list"></div>
-            </section>
-
-            <section class="artist-detail-section resume-section" id="industry">
-              <p class="section-ghost" data-i18n="industry.ghost" aria-hidden="true"></p>
-              <div class="resume-list" id="industry-list"></div>
+            <section class="artist-detail-section" id="experience" aria-labelledby="experience-title">
+              <p class="section-ghost" id="experience-title" role="heading" aria-level="2">experience</p>
+              <div class="journey-map">
+                <svg aria-hidden="true">
+                  <path class="journey-track"/>
+                  <path class="journey-flight"/>
+                  <g class="journey-plane" visibility="hidden">
+                    <path fill="#ff7a2b" d="M18 0L-14-11-8 0-14 11Z"/>
+                    <path fill="#b94210" d="M18 0L-8 0-14 11Z"/>
+                    <path fill="#ffcf9c" d="M18 0L-6 3-8 0Z"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="journey-controls">
+                <button class="journey-play" type="button"></button>
+                <div class="journey-years"></div>
+              </div>
+              <button class="journey-expand" type="button" aria-expanded="false" aria-controls="experience-list"></button>
+              <div class="resume-list" id="experience-list" aria-live="polite"></div>
             </section>
             <button class="artist-fold" type="button" aria-controls="artist-disclosure-content"
               data-i18n-attr="title:artist.collapseLabel">fold</button>

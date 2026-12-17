@@ -800,6 +800,174 @@ h3 {
   scroll-margin-top: clamp(82px, 12vh, 132px);
 }
 
+#experience-title {
+  font-size: min(14.5vw, 8rem);
+}
+
+.journey-map {
+  position: relative;
+  height: clamp(266px, 43vw, 460px);
+}
+
+.journey-map::before,
+.journey-map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.journey-map::before {
+  content: "";
+  background: url("assets/brand/experience-map.svg") center / 100% 100% no-repeat;
+  mask-image: radial-gradient(ellipse 51% 51%, black 54%, transparent 100%);
+}
+
+.journey-track, .journey-flight {
+  fill: none;
+  stroke: var(--skill-ink);
+  stroke-dasharray: 4 5;
+  stroke-width: 1.5;
+}
+
+.journey-flight {
+  stroke: #e55c15;
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+}
+
+#experience button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.journey-pin {
+  position: absolute;
+  white-space: nowrap;
+  transform: translate(-50%,-100%);
+  text-shadow: 0 1px 3px var(--panel-soft);
+}
+
+.journey-pin::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 12px;
+  height: 12px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--skill-ink);
+  transform: translate(-50%,-50%);
+}
+
+#experience .nanjing {
+  transform: translate(-100%,-100%) translateY(-15px);
+  padding-right: 18px;
+}
+.nanjing::before { left: 100%; top: calc(100% + 15px); }
+.nanjing::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -10px;
+  height: 36px;
+  border-left: 1px solid var(--accent);
+  transform-origin: bottom;
+  transform: rotate(-28deg);
+}
+#experience .shanghai {
+  transform: translate(0,-70%);
+  padding-left: 10px;
+}
+.shanghai::before { left: 0; top: 70%; }
+.hong-kong { transform: translate(-50%,0); }
+.hong-kong::before { top: 0; }
+
+.journey-pin:is([aria-pressed=true], :hover)::before {
+  background: var(--scrap-orange);
+  box-shadow: 0 0 0 6px rgb(255 122 43 / .23);
+}
+
+.journey-controls, .journey-years {
+  display: flex;
+  align-items: center;
+}
+#experience .journey-play {
+  flex: 0 0 44px;
+  border-radius: 50%;
+  color: var(--noomo-paper-light);
+  background: var(--accent);
+}
+.journey-years {
+  flex: 1;
+  justify-content: space-between;
+  margin-left: 3%;
+  background: linear-gradient(var(--capsule-border) 0 0) center / 85% 1px no-repeat;
+}
+#experience .journey-years button {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  grid-template-rows: 26px 22px 26px;
+  font-size: clamp(14px, 1.8vw, 21px);
+  color: #52576d;
+}
+.journey-years button::before {
+  content: "";
+  grid-row: 2;
+  width: 9px;
+  height: 9px;
+  background: var(--panel-soft);
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+}
+.journey-years button span { grid-row: 3; font-size: clamp(12px,1.45vw,16px); }
+#experience button:is(:hover,[aria-pressed=true]) { font-weight: 600; }
+.journey-years button:is(:hover,[aria-pressed=true])::before {
+  background: var(--scrap-orange);
+  box-shadow: 0 0 0 3px var(--panel-soft), 0 0 0 4px var(--accent);
+}
+#experience .journey-expand {
+  display: block;
+  margin-left: auto;
+  font-size: .92rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.journey-expand[aria-expanded=true] + .resume-list { gap: 24px; }
+.journey-expand[aria-expanded=true] + .resume-list .resume-entry { display: block; }
+.journey-expand[aria-expanded=true] + .resume-list .resume-entry-mark { display: none; }
+
+@media (max-width: 620px) {
+  .journey-map { font-size: 13px; }
+  .journey-controls { align-items: flex-start; }
+  .journey-years {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    background: linear-gradient(transparent 36px, var(--capsule-border) 36px 38px, transparent 38px) center / 67% 74px repeat-y;
+    background-position-y: top;
+  }
+  #experience .journey-play { margin-top: 15px; }
+  .journey-pin::before { width: 9px; height: 9px; border-width: 1px; }
+  #experience .shanghai { padding-left: 7px; transform: translate(-4px,-55%); }
+  .shanghai::before { left: 4px; top: 55%; }
+  .nanjing::before { left: calc(100% - 4px); top: calc(100% + 10px); }
+  .nanjing::after { right: 5px; bottom: -6px; height: 30px; }
+  .journey-pin:is([aria-pressed=true], :hover)::before { box-shadow: 0 0 0 3px rgb(255 122 43 / .22); }
+}
+@media (max-width: 365px) {
+  .journey-map { font-size: 12px; }
+  #experience .journey-years button span { font-size: 11px; }
+}
+
 .resume-list {
   display: grid;
   gap: clamp(30px, 4vw, 44px);

@@ -1,5 +1,6 @@
 import { startHeadingReveal } from "./heading-reveal.js";
 import { createHeroFrostRenderer } from "./hero-frost.js";
+import { startExperience } from "./experience.js";
 
 const CONTENT_URL = "data/content.json";
 const FALLBACK_LOCALE = "en";
@@ -74,7 +75,7 @@ const renderNav = (links) => {
 const openArtistDisclosureForTarget = (targetId, shouldScroll = false) => {
   if (!targetId) return;
 
-  const target = document.getElementById(targetId);
+  const target = document.getElementById(["education", "industry"].includes(targetId) ? "experience" : targetId);
   const disclosure = document.querySelector("#artist-disclosure");
   if (!target || !disclosure || !disclosure.contains(target)) return;
 
@@ -986,8 +987,7 @@ const renderSite = (localeContent, locale) => {
   renderNav(localeContent.nav);
   renderParagraphs(localeContent.artist.body);
   renderSkills(localeContent.skills.items);
-  renderResumeEntries("education-list", localeContent.education.items);
-  renderResumeEntries("industry-list", localeContent.industry.items);
+  startExperience(localeContent, locale, entries => renderResumeEntries("experience-list", entries));
   renderProjects(
     localeContent.projects,
     localeContent.projectsSection.metaSeparator,
