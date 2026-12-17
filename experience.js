@@ -6,6 +6,10 @@ const cities = [
   ["Hong Kong", "香港", 114.17, 22.28],
 ];
 
+// The initial 1000 × 440 view spans 200 degrees of longitude.
+const worldWidth = 1800 / 1000;
+const wrap = x => x - worldWidth * Math.round(x / worldWidth);
+
 export function startExperience(content, locale, render) {
   const root = document.querySelector("#experience");
   const find = selector => root.querySelector(selector);
@@ -13,7 +17,7 @@ export function startExperience(content, locale, render) {
   const track = find(".journey-track");
   const flight = find(".journey-flight");
   const plane = find(".journey-plane");
-  const toggle = find(".journey-expand");
+  const modes = [...root.querySelectorAll(".experience-switch button")];
   const land = find("#map-coast g");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const zh = locale.startsWith("zh");
@@ -34,7 +38,7 @@ export function startExperience(content, locale, render) {
   }
   stops.sort((a, b) => a.year.localeCompare(b.year));
   const overview = { x: .5, y: .5, zoom: 1 };
-  let view = overview, index = 0, expanded = false, byCity = false;
+  let view = overview, index = 0, byCity = false;
   let frame, drag, width, height;
 
   const button = (parent, title, onClick) => {
@@ -53,8 +57,12 @@ export function startExperience(content, locale, render) {
     const y = (450 - 6.25 * lat) / 440;
     return { city, pin, x, y };
   });
+  const timeline = find(".journey-years");
+  const yearSpan = stops.at(-1).year - stops[0].year || 1;
+  timeline.style.setProperty("--years", yearSpan);
   const ticks = stops.map(({ year, city }, i) => {
-    const tick = button(find(".journey-years"), year, () => select(i));
+    const tick = button(timeline, year, () => select(i));
+    tick.style.left = (year - stops[0].year) / yearSpan * 100 + "%";
     const label = document.createElement("span");
     label.textContent = city;
     tick.append(label);
@@ -77,8 +85,8 @@ export function startExperience(content, locale, render) {
   function draw(next, progress = 1) {
     if (!width || !height) return;
     const { zoom } = next;
-    const x = Math.max(.36/zoom, Math.min(1-.36/zoom, next.x));
-    const y = Math.max(.36/zoom, Math.min(1-.36/zoom, next.y));
+    const x = .5 + wrap(next.x - .5);
+    const y = Math.max(-112.5/440, Math.min(1012.5/440, next.y));
     view = { x, y, zoom };
     const w = width*zoom, h = height*zoom;
     const left = width/2-x*w, top = height/2-y*h;
@@ -94,8 +102,8 @@ export function startExperience(content, locale, render) {
     const segments = route.slice(1).map((p,i) => path(route[i], p));
     const activeRoute = byCity ? "" : segments[index-1] || "";
     const routes = [...new Set(segments)].join(" ");
-    track.setAttribute("d", expanded ? "" : zoom > 1.5 ? activeRoute : routes);
-    flight.setAttribute("d", expanded ? routes : activeRoute);
+    track.setAttribute("d", zoom > 1.5 ? activeRoute : routes);
+    flight.setAttribute("d", activeRoute);
     plane.setAttribute("visibility","hidden");
     flight.style.strokeDasharray = "";
     if (progress <= 0 || progress >= 1) return;
@@ -120,21 +128,18 @@ export function startExperience(content, locale, render) {
       const t = ease(Math.min(1,elapsed/660));
       const progress = fly ? ease(Math.max(.00001, Math.min(1,(elapsed-430)/1300))) : 1;
       const zoom = 1/((1-t)/from.zoom + t/target.zoom);
-      draw({ x: from.x+(target.x-from.x)*t, y: from.y+(target.y-from.y)*t, zoom }, progress);
+      draw({ x: from.x+wrap(target.x-from.x)*t, y: from.y+(target.y-from.y)*t, zoom }, progress);
       if (t < 1 || progress < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
   }
   function show() {
     const current = stops[index];
-    ticks.forEach((tick,i) => tick.setAttribute("aria-pressed", expanded || (byCity ? stops[i].city === current.city : i === index)));
-    for (const { city, pin } of places) pin.setAttribute("aria-pressed", expanded || city === current.city);
-    toggle.setAttribute("aria-expanded", expanded);
-    toggle.textContent = expanded ? (zh ? "收起 −" : "collapse −") : (zh ? "展开 +" : "expand +");
-    const all = [...entries].sort((a,b) => b.period.localeCompare(a.period));
-    render(expanded ? all : byCity ? all.filter(e => e.location === current.city) : current.rows);
+    ticks.forEach((tick,i) => tick.setAttribute("aria-pressed", byCity ? stops[i].city === current.city : i === index));
+    for (const { city, pin } of places) pin.setAttribute("aria-pressed", city === current.city);
+    render(byCity ? entries.filter(e => e.location === current.city)
+      .sort((a,b) => b.period.localeCompare(a.period)) : current.rows);
     const dest = route[index], origin = route[index-1];
-    if (expanded) return move(overview);
     if (byCity) return move({ x: dest.x, y: dest.y, zoom: 3 });
     const fly = origin && origin !== dest;
     const short = fly && Math.abs(origin.x-dest.x) < .1;
@@ -147,33 +152,60 @@ export function startExperience(content, locale, render) {
   function select(i, city = false) {
     index = i;
     byCity = city;
-    expanded = false;
     show();
   }
-  toggle.addEventListener("click", () => {
-    expanded = !expanded;
-    show();
-  });
 
-  const labels = zh ? ["放大","缩小","查看全图"] : ["Zoom in","Zoom out","Fit map"];
-  const tools = [...root.querySelectorAll("[data-zoom]")];
-  function zoomBy(factor) {
-    const zoom = Math.min(24,Math.max(1,view.zoom*factor));
-    move(zoom === 1 ? overview : { ...view, zoom });
+  function switchView(active) {
+    for (const button of modes) {
+      button.setAttribute("aria-pressed", button === active);
+      document.getElementById(button.getAttribute("aria-controls")).hidden = button !== active;
+    }
+    if (active === modes[1]) cancelAnimationFrame(frame);
   }
-  tools.forEach((tool,i) => {
-    tool.title = labels[i];
-    tool.setAttribute("aria-label", labels[i]);
-    tool.addEventListener("click", () => zoomBy([2,.5,0][i]));
+  modes.forEach((button, i) => {
+    if (zh) button.textContent = ["地图", "列表"][i];
+    button.addEventListener("click", () => switchView(button));
   });
+  function followHash() {
+    if (["#education", "#industry"].includes(location.hash)) switchView(modes[1]);
+    if (location.hash === "#experience") switchView(modes[0]);
+  }
+  followHash();
+  window.addEventListener("hashchange", followHash);
 
-  map.setAttribute("aria-label", zh ? "拖动或使用方向键移动地图" : "Drag or use arrow keys to pan the map");
+  const fit = find('[data-zoom="fit"]');
+  fit.title = zh ? "恢复全图" : "Fit map";
+  fit.setAttribute("aria-label", fit.title);
+  fit.addEventListener("click", () => move(overview));
+
+  // Keep the map coordinate under the pointer fixed as the scale changes.
+  function zoomAt(factor, x = .5, y = .5) {
+    const zoom = Math.min(24, Math.max(1, view.zoom * factor));
+    if (zoom === view.zoom) return false;
+    cancelAnimationFrame(frame);
+    const shift = 1 / view.zoom - 1 / zoom;
+    draw({ zoom, x: view.x + (x-.5)*shift, y: view.y + (y-.5)*shift });
+    return true;
+  }
+  map.addEventListener("wheel", e => {
+    if (drag || e.ctrlKey || e.metaKey || !e.deltaY) return;
+    const box = map.getBoundingClientRect();
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? height : 1;
+    const factor = Math.exp(-Math.max(-300, Math.min(300, e.deltaY*unit)) * .0025);
+    if (zoomAt(factor, (e.clientX-box.left)/box.width, (e.clientY-box.top)/box.height)) e.preventDefault();
+  }, { passive: false });
+
+  map.setAttribute("aria-label", zh ? "拖动或方向键平移，滚轮或加减键缩放" : "Drag or use arrow keys to pan. Scroll or use plus and minus to zoom.");
   function pan(base, dx, dy) {
     cancelAnimationFrame(frame);
     draw({ x: base.x-dx/width/base.zoom, y: base.y-dy/height/base.zoom, zoom: base.zoom });
   }
   map.addEventListener("pointerdown", e => {
-    if (e.button === 0 && e.isPrimary) drag = { id:e.pointerId, x:e.clientX, y:e.clientY, base:view };
+    if (e.button !== 0 || !e.isPrimary) return;
+    cancelAnimationFrame(frame);
+    draw(view);
+    drag = { id:e.pointerId, x:e.clientX, y:e.clientY, base:view };
+    if (!e.target.closest("button")) map.setPointerCapture(e.pointerId);
   });
   map.addEventListener("pointermove", e => {
     if (e.pointerId !== drag?.id) return;
@@ -194,6 +226,8 @@ export function startExperience(content, locale, render) {
     const directions = {ArrowRight:[-48,0],ArrowLeft:[48,0],ArrowDown:[0,-48],ArrowUp:[0,48]};
     if (directions[e.key]) pan(view,...directions[e.key]);
     else if (e.key === "Home") move(overview);
+    else if (e.key === "+" || e.key === "=") zoomAt(2);
+    else if (e.key === "-") zoomAt(.5);
     else return;
     e.preventDefault();
   });

@@ -157,7 +157,14 @@
             </section>
 
             <section class="artist-detail-section" id="experience" aria-labelledby="experience-title">
-              <p class="section-ghost" id="experience-title" role="heading" aria-level="2">experience</p>
+              <div class="experience-heading">
+                <p class="section-ghost" id="experience-title" role="heading" aria-level="2">experience</p>
+                <div class="experience-switch" role="group" aria-labelledby="experience-title">
+                  <button type="button" aria-controls="experience-map" aria-pressed="true">Map</button>
+                  <button type="button" aria-controls="experience-full" aria-pressed="false">List</button>
+                </div>
+              </div>
+              <div id="experience-map">
               <div class="journey-map" tabindex="0" role="group">
                 <svg class="journey-land" aria-hidden="true">
                   <defs>
@@ -166,7 +173,11 @@
                       <circle cx="2.5" cy="2.5" r="1" fill="#728ac6"/>
                     </pattern>
                     <mask id="map-coast" style="mask-type:alpha">
-                      <g><use href="assets/brand/experience-map.svg#land"/></g>
+                      <g>
+                        <use href="assets/brand/experience-map.svg#land" x="-1800"/>
+                        <use href="assets/brand/experience-map.svg#land"/>
+                        <use href="assets/brand/experience-map.svg#land" x="1800"/>
+                      </g>
                     </mask>
                   </defs>
                   <rect width="100%" height="100%" fill="url(#map-dots)" mask="url(#map-coast)"/>
@@ -182,8 +193,6 @@
                 </svg>
               </div>
               <div class="journey-tools">
-                <button type="button" data-zoom="in">+</button>
-                <button type="button" data-zoom="out">−</button>
                 <button type="button" data-zoom="fit">
                   <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
                     <path d="M3 8V3H8M12 3H17V8M17 12V17H12M8 17H3V12" fill="none" stroke="currentColor" stroke-width="1.7"/>
@@ -191,8 +200,18 @@
                 </button>
               </div>
               <div class="journey-years"></div>
-              <button class="journey-expand" type="button" aria-expanded="false" aria-controls="experience-list"></button>
               <div class="resume-list" id="experience-list" aria-live="polite"></div>
+              </div>
+              <div id="experience-full" hidden>
+                <section class="artist-detail-section resume-section" id="education">
+                  <p class="section-ghost" data-i18n="education.ghost" aria-hidden="true"></p>
+                  <div class="resume-list" id="education-list"></div>
+                </section>
+                <section class="artist-detail-section resume-section" id="industry">
+                  <p class="section-ghost" data-i18n="industry.ghost" aria-hidden="true"></p>
+                  <div class="resume-list" id="industry-list"></div>
+                </section>
+              </div>
             </section>
             <button class="artist-fold" type="button" aria-controls="artist-disclosure-content"
               data-i18n-attr="title:artist.collapseLabel">fold</button>

@@ -178,7 +178,7 @@ The artist introduction is a single expandable chapter. Small horizontal ink sci
 
 ### Resume Rows
 
-Experience combines Education and Industry on a flat, faded map. Keep the view still until the visitor selects a year or city, pans, or uses the zoom controls. Selecting a year shows that stop and traces the incoming route, moving closer for short flights. Selecting a city shows all its entries. Expand shows every entry as plain text and lights up all locations. Fit map restores the overview without changing the selection. Reduced motion skips the flight and camera transition.
+Experience defaults to Map. Drag to pan continuously across longitudes and scroll to zoom around the pointer. Fit map restores the overview. Space stops by elapsed years. Selecting a year traces its incoming route, moving closer for short flights. Selecting a city shows its entries. List restores the original Education and Industry sections with institution marks. Switching back preserves the map view. Reduced motion skips flights and camera transitions.
 
 ### Tool Capsules
 
