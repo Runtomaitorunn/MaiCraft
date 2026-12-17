@@ -178,7 +178,9 @@ The artist introduction is a single expandable chapter. Small horizontal ink sci
 
 ### Resume Rows
 
-Experience defaults to Map. Mark the active view with dark ink and an orange icon detail. Fold and both view buttons share the navigation underline on hover and keyboard focus. Keep the dotted coastline borderless with faded edges. Horizontal drags rotate the sphere in longitude at a fixed latitude. Scroll to zoom at the pointer. Fit map restores the overview along the shortest rotation, with an instant reset for reduced motion. Space stops by elapsed years. Selecting a year fills its dot and highlights the matching city with a bold label and an orange dot. Selecting a city shows all its entries. Omit the repeated location from Map details. List retains the original Education and Industry sections with institution marks and locations. Switching back preserves the map view.
+Experience defaults to Map. Mark the active view with dark ink and an orange icon detail. Fold and both view buttons share the navigation underline on hover and keyboard focus. Keep the dotted coastline borderless with faded edges. Horizontal drags rotate the sphere in longitude, keeping the grabbed point under the pointer at a fixed latitude. Only quick releases coast briefly. Scroll to zoom at the pointer. Fit map restores the overview along the shortest rotation. Selecting a city or year gently zooms in on the matching place, with a bold label and an orange dot. A new gesture interrupts the move. Reduced motion skips the glide and goes directly to the chosen view.
+
+Space stops by elapsed years. Selecting a year fills its dot and shows that period. Selecting a city shows all its entries. Omit the repeated location from Map details. List retains the original Education and Industry sections with institution marks and locations. Switching back preserves the map view.
 
 ### Tool Capsules
 

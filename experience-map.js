@@ -1,10 +1,34 @@
-import { geoAzimuthalEqualArea, geoPath } from "./assets/vendor/d3-geo.js";
+import { geoProjection, geoPath } from "./assets/vendor/d3-geo.js";
 import land from "./assets/brand/experience-land.js";
 
 const homeLongitude = 63;
-const latitude = 51;
+const homeLatitude = 37;
+const verticalScale = .91;
+const focusZoom = 1.42;
 const radians = Math.PI / 180;
 const wrapAngle = angle => angle - 360 * Math.round(angle / 360);
+const home = { yaw: 0, zoom: 1, x: 0, y: 0 };
+
+// Blend an orthographic globe with a cylindrical map. Longitudes compress
+// toward the edges, but rotating never moves a place off its latitude.
+const axis = (angle, radius = 1) => .58 * angle + .42 * radius * Math.sin(angle);
+function globe(lon, lat) {
+  return [axis(lon, Math.cos(lat)), axis(lat)];
+}
+
+// Invert that same curve for pointer picking. Its slope is always positive.
+function angleAt(value, radius = 1) {
+  let angle = value;
+  for (let i = 0; i < 5; i++) {
+    angle -= (axis(angle, radius) - value) / (.58 + .42 * radius * Math.cos(angle));
+  }
+  return angle;
+}
+
+globe.invert = (x, y) => {
+  const lat = angleAt(y);
+  return [angleAt(x, Math.cos(lat)), lat];
+};
 
 function dotPattern(ctx) {
   const tile = document.createElement("canvas");
@@ -24,18 +48,18 @@ export function connectMap(map, places) {
   const canvas = map.querySelector("canvas");
   const ctx = canvas.getContext("2d");
   const dots = dotPattern(ctx);
-  const projection = geoAzimuthalEqualArea().precision(.45).clipAngle(112);
+  const projection = geoProjection(globe).center([0, homeLatitude]).precision(.45);
   const path = geoPath(projection, ctx);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let yaw = 0, zoom = 1, offsetX = 0, offsetY = 0;
-  let drag, resetFrame;
+  let view = home, drag, frame;
+  let manualZoom = 1;
   let width, height, pixelRatio, radius, aspect, pinSize;
 
   function draw() {
     if (!width || !height) return;
-    projection.rotate([yaw - homeLongitude, -latitude])
-      .scale(radius * zoom)
-      .translate([width * (.5 + offsetX), height * (.5 + offsetY) / aspect]);
+    projection.rotate([view.yaw - homeLongitude, 0])
+      .scale(radius * view.zoom)
+      .translate([width * (.5 + view.x), height * (.5 + view.y) / aspect]);
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio * aspect, 0, 0);
     ctx.clearRect(0, 0, width, height/aspect);
     ctx.beginPath();
@@ -47,7 +71,10 @@ export function connectMap(map, places) {
     const points = places.map(({ pin, coordinates }) => {
       const [x, py] = projection(coordinates);
       const y = py * aspect;
-      pin.hidden = x < 0 || x > width || y < 0 || y > height;
+      // Let a city leave with the fading coastline, before its label is clipped.
+      const edge = Math.hypot(2*x/width - 1, 2*y/height - 1);
+      pin.hidden = edge >= .94;
+      pin.style.opacity = Math.min(1, Math.max(0, (.94 - edge) / .18));
       return { pin, x, y };
     });
     // At overview scale Nanjing and Shanghai can fall within a single dot.
@@ -70,45 +97,61 @@ export function connectMap(map, places) {
     }
   }
 
-  // Spin around the geographic axis. The fixed latitude keeps north upright.
-  function spin(dx) {
-    cancelAnimationFrame(resetFrame);
-    yaw = wrapAngle(yaw + dx / (radius * zoom * Math.cos(latitude * radians) * radians));
-    draw();
-  }
-
-  function reset(animate = true) {
-    cancelAnimationFrame(resetFrame);
-    const angle = yaw, scale = zoom, x = offsetX, y = offsetY;
-    if (!angle && scale === 1) return;
+  // Use the same interruptible camera move for a city, a year, and Fit map.
+  function flyTo(target, duration) {
+    cancelAnimationFrame(frame);
+    const from = view;
+    const travel = wrapAngle(target.yaw - from.yaw);
+    // When already focused, pull back a little for a long trip, or make
+    // a small push in place for nearby stops. Neither changes the end scale.
+    const depth = from.zoom === target.zoom && target.zoom > 1
+      ? (Math.abs(travel) > 45 ? -.12 : .035) : 0;
     const start = performance.now();
     function step(now) {
-      const t = Math.min(1, Math.max(0, (now - start) / 520));
-      const remaining = 1 - t*t*(3 - 2*t);
-      yaw = angle * remaining;
-      zoom = scale ** remaining;
-      const shift = scale > 1 ? (zoom - 1) / (scale - 1) : 0;
-      offsetX = x * shift;
-      offsetY = y * shift;
+      const t = Math.max(0, (now - start) / duration);
+      if (t >= 1 || reduced.matches) {
+        view = target;
+        draw();
+        return;
+      }
+      const p = 1 - (1 - t) ** 3 * (1 + 3*t);
+      const zoom = from.zoom * (target.zoom / from.zoom) ** p * (1 + depth * 4*p*(1-p));
+      const shift = target.zoom === from.zoom ? p : (zoom - from.zoom) / (target.zoom - from.zoom);
+      view = {
+        yaw: wrapAngle(from.yaw + travel*p), zoom,
+        x: from.x + (target.x - from.x)*shift,
+        y: from.y + (target.y - from.y)*shift,
+      };
       draw();
-      if (t < 1) resetFrame = requestAnimationFrame(step);
+      frame = requestAnimationFrame(step);
     }
-    if (!animate || reduced.matches) step(start + 520);
-    else resetFrame = requestAnimationFrame(step);
+    step(start);
   }
 
-  // Move the projection origin on zoom so the pointer stays on its geographic point.
-  // Keep this offset separate from rotation, including when zooming away from centre.
+  function focus({ coordinates: [lon, lat], pin }) {
+    if (pin.hidden) manualZoom = 1;
+    const zoom = Math.max(focusZoom, manualZoom);
+    const y = (axis(lat*radians) - axis(homeLatitude*radians)) * verticalScale * zoom;
+    const limit = (zoom - 1) / 2;
+    const yaw = wrapAngle(homeLongitude - lon);
+    const travel = Math.abs(wrapAngle(yaw - view.yaw));
+    flyTo({ yaw, zoom, x: 0, y: Math.max(-limit, Math.min(limit, y)) }, 380 + travel * 1.6);
+  }
+
+  function reset() {
+    manualZoom = 1;
+    flyTo(home, 520);
+  }
+
   function zoomAt(factor, x = width/2, y = height/2) {
-    const next = Math.min(24, Math.max(1, zoom * factor));
-    if (next === zoom) return false;
-    cancelAnimationFrame(resetFrame);
-    const limit = (next - 1) / 2;
+    const zoom = Math.min(24, Math.max(1, view.zoom * factor));
+    if (zoom === view.zoom) return false;
+    cancelAnimationFrame(frame);
+    manualZoom = zoom;
+    const limit = (zoom - 1) / 2;
     const shift = (offset, anchor) =>
-      Math.max(-limit, Math.min(limit, anchor + (offset - anchor) * next/zoom));
-    offsetX = shift(offsetX, x/width - .5);
-    offsetY = shift(offsetY, y/height - .5);
-    zoom = next;
+      Math.max(-limit, Math.min(limit, anchor + (offset - anchor) * zoom / view.zoom));
+    view = { yaw: view.yaw, zoom, x: shift(view.x, x/width - .5), y: shift(view.y, y/height - .5) };
     draw();
     return true;
   }
@@ -121,32 +164,69 @@ export function connectMap(map, places) {
     if (zoomAt(factor, e.clientX-box.left, e.clientY-box.top)) e.preventDefault();
   }, { passive: false });
 
+  // Preserve the grabbed longitude under the pointer, even at the edge or
+  // at high zoom. Use the latitude of the initial grab for the entire drag.
+  function longitude(x, y) {
+    return projection.invert([x, y/aspect])[0];
+  }
+
+  function spin(delta) {
+    view = { ...view, yaw: wrapAngle(view.yaw + delta) };
+    draw();
+  }
+
   map.addEventListener("pointerdown", e => {
     if (e.button !== 0 || !e.isPrimary) return;
-    cancelAnimationFrame(resetFrame);
-    drag = { id: e.pointerId, x: e.clientX };
+    cancelAnimationFrame(frame);
+    const box = map.getBoundingClientRect();
+    const x = e.clientX - box.left, y = e.clientY - box.top;
+    drag = { id: e.pointerId, left: box.left, x, y, lon: longitude(x, y), time: e.timeStamp, speed: 0 };
     if (!e.target.closest("button")) map.setPointerCapture(e.pointerId);
   });
   map.addEventListener("pointermove", e => {
     if (e.pointerId !== drag?.id) return;
-    const dx = e.clientX - drag.x;
+    const x = e.clientX - drag.left, dx = x - drag.x;
     if (!drag.moved) {
       if (Math.abs(dx) < 5) return;
       map.setPointerCapture(e.pointerId);
       drag.moved = true;
     }
-    if (dx) spin(dx);
-    drag.x = e.clientX;
+    const dt = Math.max(1, e.timeStamp - drag.time);
+    drag.speed += (dx/dt - drag.speed) * (1 - Math.exp(-dt / 32));
+    drag.time = e.timeStamp;
+    drag.x = x;
+    if (dx) spin(wrapAngle(longitude(x, drag.y) - drag.lon));
   });
+
+  function coast({ x, y, speed }) {
+    if (reduced.matches || Math.abs(speed) < .22) return;
+    // Cap momentum on short screens. A deliberate slow placement stays put.
+    const duration = Math.min(320, 240 * Math.abs(speed));
+    const distance = Math.sign(speed) * Math.min(width * .08, Math.abs(speed) * duration / 3);
+    const travel = wrapAngle(longitude(x + distance, y) - longitude(x, y));
+    const yaw = view.yaw, start = performance.now();
+    function step(now) {
+      const t = Math.max(0, Math.min(1, (now - start) / duration));
+      view = { ...view, yaw: wrapAngle(yaw + travel * (1 - (1-t)**3)) };
+      draw();
+      if (t < 1) frame = requestAnimationFrame(step);
+    }
+    frame = requestAnimationFrame(step);
+  }
+
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
     map.addEventListener(type, e => {
-      if (drag?.id === e.pointerId && (type !== "lostpointercapture" || e.target === map)) drag = null;
+      if (drag?.id !== e.pointerId || (type === "lostpointercapture" && e.target !== map)) return;
+      if (type === "pointerup" && drag.moved && e.timeStamp - drag.time < 65) coast(drag);
+      drag = null;
     });
   }
   map.addEventListener("keydown", e => {
-    if (e.key === "ArrowLeft") spin(48);
-    else if (e.key === "ArrowRight") spin(-48);
-    else if (e.key === "Home") reset();
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      cancelAnimationFrame(frame);
+      const dx = e.key === "ArrowLeft" ? 48 : -48;
+      spin(wrapAngle(longitude(width/2 + dx, height/2) - longitude(width/2, height/2)));
+    } else if (e.key === "Home") reset();
     else if (e.key === "+" || e.key === "=") zoomAt(2);
     else if (e.key === "-") zoomAt(.5);
     else return;
@@ -161,10 +241,10 @@ export function connectMap(map, places) {
     pixelRatio = Math.min(window.devicePixelRatio, 2);
     canvas.width = Math.round(width * pixelRatio);
     canvas.height = Math.round(height * pixelRatio);
-    radius = width * .393;
-    aspect = height * .85 / radius;
+    radius = width * .337;
+    aspect = height * verticalScale / radius;
     projection.clipExtent([[0,0], [width,height/aspect]]);
     draw();
   }).observe(map);
-  return reset;
+  return { reset, focus };
 }

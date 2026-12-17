@@ -28,7 +28,6 @@ export function startExperience(content, locale, render) {
     }
   }
   stops.sort((a, b) => a.year.localeCompare(b.year));
-  let resetMap;
 
   const button = (parent, title, onClick) => {
     const element = document.createElement("button");
@@ -40,7 +39,7 @@ export function startExperience(content, locale, render) {
   };
   const places = cities.map(([name, local, lon, lat]) => {
     const city = zh ? local : name;
-    const pin = button(map, city, () => select(stops.findLastIndex(s => s.city === city), true));
+    const pin = button(map, city, () => choose(stops.findLastIndex(s => s.city === city), true));
     pin.className = "journey-pin " + name.toLowerCase().replace(" ", "-");
     pin.hidden = true;
     return { city, pin, coordinates: [lon, lat] };
@@ -49,7 +48,7 @@ export function startExperience(content, locale, render) {
   const yearSpan = stops.at(-1).year - stops[0].year || 1;
   timeline.style.setProperty("--years", yearSpan);
   const ticks = stops.map(({ year, city }, i) => {
-    const tick = button(timeline, year, () => select(i));
+    const tick = button(timeline, year, () => choose(i));
     tick.style.left = (year - stops[0].year) / yearSpan * 100 + "%";
     const label = document.createElement("span");
     label.textContent = city;
@@ -62,7 +61,6 @@ export function startExperience(content, locale, render) {
     ticks.forEach((tick,i) => tick.setAttribute("aria-pressed", byCity ? stops[i].city === current.city : i === index));
     for (const { city, pin } of places) {
       pin.setAttribute("aria-pressed", city === current.city);
-      if (city === current.city && pin.hidden) resetMap?.(false);
     }
     render(byCity ? entries.filter(e => e.location === current.city)
       .sort((a,b) => b.period.localeCompare(a.period)) : current.rows);
@@ -92,8 +90,12 @@ export function startExperience(content, locale, render) {
   select(0);
 
   // Load the coastlines separately so the rest of the portfolio can render first.
-  import("./experience-map.js").then(({ connectMap }) => {
-    resetMap = connectMap(map, places);
-    fit.addEventListener("click", () => resetMap());
-  });
+  const controls = import("./experience-map.js").then(({ connectMap }) => connectMap(map, places));
+  fit.addEventListener("click", () => controls.then(view => view.reset()));
+
+  function choose(index, byCity = false) {
+    select(index, byCity);
+    const place = places.find(p => p.city === stops[index].city);
+    controls.then(view => view.focus(place));
+  }
 }
