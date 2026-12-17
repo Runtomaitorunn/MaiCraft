@@ -807,9 +807,15 @@ h3 {
 .journey-map {
   position: relative;
   height: clamp(266px, 43vw, 460px);
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y pinch-zoom;
 }
 
-.journey-map::before,
+.journey-map.zoomed { touch-action: pinch-zoom; }
+.journey-map:active { cursor: grabbing; }
+
 .journey-map svg {
   position: absolute;
   inset: 0;
@@ -818,9 +824,7 @@ h3 {
   pointer-events: none;
 }
 
-.journey-map::before {
-  content: "";
-  background: url("assets/brand/experience-map.svg") center / 100% 100% no-repeat;
+.journey-land {
   mask-image: radial-gradient(ellipse 51% 51%, black 54%, transparent 100%);
 }
 
@@ -868,19 +872,19 @@ h3 {
 }
 
 #experience .nanjing {
-  transform: translate(-100%,-100%) translateY(-15px);
-  padding-right: 18px;
+  transform: translate(-100%,-20%);
+  padding-right: 26px;
 }
-.nanjing::before { left: 100%; top: calc(100% + 15px); }
+.nanjing::before { left: 100%; top: 20%; }
 .nanjing::after {
   content: "";
   position: absolute;
-  right: 0;
-  bottom: -10px;
-  height: 36px;
+  right: 6px;
+  top: 11px;
+  height: 20px;
   border-left: 1px solid var(--accent);
-  transform-origin: bottom;
-  transform: rotate(-28deg);
+  transform-origin: top;
+  transform: rotate(60deg);
 }
 #experience .shanghai {
   transform: translate(0,-70%);
@@ -895,20 +899,25 @@ h3 {
   box-shadow: 0 0 0 6px rgb(255 122 43 / .23);
 }
 
-.journey-controls, .journey-years {
+.journey-tools {
   display: flex;
-  align-items: center;
+  position: relative;
+  width: fit-content;
+  margin-top: -44px;
 }
-#experience .journey-play {
-  flex: 0 0 44px;
+
+#experience .journey-tools button {
+  width: 44px;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
-  color: var(--noomo-paper-light);
-  background: var(--accent);
+  font-size: 22px;
 }
+#experience .journey-tools button:hover { background: var(--card-hover); }
+
 .journey-years {
-  flex: 1;
+  display: flex;
   justify-content: space-between;
-  margin-left: 3%;
   background: linear-gradient(var(--capsule-border) 0 0) center / 85% 1px no-repeat;
 }
 #experience .journey-years button {
@@ -948,19 +957,21 @@ h3 {
 
 @media (max-width: 620px) {
   .journey-map { font-size: 13px; }
-  .journey-controls { align-items: flex-start; }
+  .journey-tools { margin-top: -30px; }
   .journey-years {
     display: grid;
     grid-template-columns: repeat(3,1fr);
     background: linear-gradient(transparent 36px, var(--capsule-border) 36px 38px, transparent 38px) center / 67% 74px repeat-y;
     background-position-y: top;
   }
-  #experience .journey-play { margin-top: 15px; }
   .journey-pin::before { width: 9px; height: 9px; border-width: 1px; }
-  #experience .shanghai { padding-left: 7px; transform: translate(-4px,-55%); }
-  .shanghai::before { left: 4px; top: 55%; }
-  .nanjing::before { left: calc(100% - 4px); top: calc(100% + 10px); }
-  .nanjing::after { right: 5px; bottom: -6px; height: 30px; }
+  #experience .shanghai {
+    transform: translate(-29%,-100%) translateY(-8px);
+    padding: 0;
+  }
+  .shanghai::before { left: 29%; top: calc(100% + 8px); }
+  .nanjing::before { left: calc(100% - 4px); top: 20%; }
+  .nanjing::after { right: 7px; top: 9px; height: 18px; transform-origin: top; transform: rotate(55deg); }
   .journey-pin:is([aria-pressed=true], :hover)::before { box-shadow: 0 0 0 3px rgb(255 122 43 / .22); }
 }
 @media (max-width: 365px) {

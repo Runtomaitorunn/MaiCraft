@@ -14,7 +14,7 @@ export function startExperience(content, locale, render) {
   const flight = find(".journey-flight");
   const plane = find(".journey-plane");
   const toggle = find(".journey-expand");
-  const play = find(".journey-play");
+  const land = find("#map-coast g");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const zh = locale.startsWith("zh");
   const entries = [...content.education.items, ...content.industry.items];
@@ -33,9 +33,9 @@ export function startExperience(content, locale, render) {
     }
   }
   stops.sort((a, b) => a.year.localeCompare(b.year));
-  const last = stops.length - 1;
-  let index = 0, expanded = false, playing = false, visible = false, started = false;
-  let frame, timer;
+  const overview = { x: .5, y: .5, zoom: 1 };
+  let view = overview, index = 0, expanded = false, byCity = false;
+  let frame, drag, width, height;
 
   const button = (parent, title, onClick) => {
     const element = document.createElement("button");
@@ -51,8 +51,6 @@ export function startExperience(content, locale, render) {
     pin.className = "journey-pin " + name.toLowerCase().replace(" ", "-");
     const x = (180 + 5 * lon) / 1000;
     const y = (450 - 6.25 * lat) / 440;
-    pin.style.left = x * 100 + "%";
-    pin.style.top = y * 100 + "%";
     return { city, pin, x, y };
   });
   const ticks = stops.map(({ year, city }, i) => {
@@ -63,39 +61,71 @@ export function startExperience(content, locale, render) {
     return tick;
   });
 
-  function path(from, to) {
-    const xy = city => {
-      const p = places.find(point => point.city === city);
-      return [map.clientWidth * p.x, map.clientHeight * p.y];
-    };
-    if (from === to) return "";
-    const [x,y] = xy(from), [u,v] = xy(to);
-    if (v - y > map.clientHeight * .09 && Math.abs(x-u) < map.clientWidth * .1) {
-      return `M${x} ${y} Q${x+30} ${v} ${u} ${v}`;
+  function path(a, b) {
+    if (a === b) return "";
+    const [x,y] = a.screen, [u,v] = b.screen;
+    const start = "M" + x + " " + y + " Q";
+    const end = " " + u + " " + v;
+    if (b.y - a.y > .09 && Math.abs(a.x - b.x) < .1) {
+      return start + (x + height*.14) + " " + v + end;
     }
-    const east = Math.abs(x-u) < map.clientWidth * .2;
-    const bend = east ? Math.min(x,u) - 52 : (x+u)/2;
-    const rise = east ? Math.min(y,v) - 46 : Math.min(y,v) - map.clientHeight * .38;
-    return `M${x} ${y} Q${bend} ${rise} ${u} ${v}`;
+    const lift = Math.min(height*.42, Math.abs(u-x)*.52 + 36);
+    return start + (x+u)/2 + " " + (Math.min(y,v)-lift) + end;
   }
-  function draw() {
-    const segments = stops.slice(1).map((s,i) => path(stops[i].city, s.city));
-    track.setAttribute("d", segments.join(" "));
-    flight.setAttribute("d", expanded ? segments.join(" ") : segments[index-1] || "");
-  }
-  function cancel() {
-    clearTimeout(timer);
-    cancelAnimationFrame(frame);
-    plane.setAttribute("visibility", "hidden");
+
+  const route = stops.map(stop => places.find(p => p.city === stop.city));
+  function draw(next, progress = 1) {
+    if (!width || !height) return;
+    const { zoom } = next;
+    const x = Math.max(.36/zoom, Math.min(1-.36/zoom, next.x));
+    const y = Math.max(.36/zoom, Math.min(1-.36/zoom, next.y));
+    view = { x, y, zoom };
+    const w = width*zoom, h = height*zoom;
+    const left = width/2-x*w, top = height/2-y*h;
+    land.setAttribute("transform", `translate(${left} ${top}) scale(${w/1000} ${h/440})`);
+    map.classList.toggle("zoomed", zoom > 1);
+    for (const p of places) {
+      const px = left + p.x*w, py = top + p.y*h;
+      p.screen = [px,py];
+      p.pin.hidden = px < 0 || px > width || py < 0 || py > height;
+      p.pin.style.left = px + "px";
+      p.pin.style.top = py + "px";
+    }
+    const segments = route.slice(1).map((p,i) => path(route[i], p));
+    const activeRoute = byCity ? "" : segments[index-1] || "";
+    const routes = [...new Set(segments)].join(" ");
+    track.setAttribute("d", expanded ? "" : zoom > 1.5 ? activeRoute : routes);
+    flight.setAttribute("d", expanded ? routes : activeRoute);
+    plane.setAttribute("visibility","hidden");
     flight.style.strokeDasharray = "";
+    if (progress <= 0 || progress >= 1) return;
+    const length = flight.getTotalLength();
+    if (!length) return;
+    const distance = progress*length;
+    const p = flight.getPointAtLength(distance);
+    const nextPoint = flight.getPointAtLength(distance+1);
+    const angle = Math.atan2(nextPoint.y-p.y, nextPoint.x-p.x)*180/Math.PI;
+    flight.style.strokeDasharray = distance + " " + (length+1);
+    plane.setAttribute("transform", `translate(${p.x} ${p.y}) rotate(${angle}) scale(${Math.sin(progress*Math.PI)**.4})`);
+    plane.setAttribute("visibility","visible");
   }
-  function setPlaying(value) {
-    playing = value;
-    play.textContent = value ? "Ⅱ" : "▶";
-    play.setAttribute("aria-label", value ? (zh ? "暂停" : "Pause") : (zh ? "播放经历" : "Play experience"));
+
+  function move(target, fly = false) {
+    cancelAnimationFrame(frame);
+    if (reduced.matches) return draw(target);
+    const from = view, start = performance.now();
+    const ease = t => t*t*(3-2*t);
+    const step = now => {
+      const elapsed = Math.max(0, now-start);
+      const t = ease(Math.min(1,elapsed/660));
+      const progress = fly ? ease(Math.max(.00001, Math.min(1,(elapsed-430)/1300))) : 1;
+      const zoom = 1/((1-t)/from.zoom + t/target.zoom);
+      draw({ x: from.x+(target.x-from.x)*t, y: from.y+(target.y-from.y)*t, zoom }, progress);
+      if (t < 1 || progress < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
   }
-  function show(byCity = false) {
-    cancel();
+  function show() {
     const current = stops[index];
     ticks.forEach((tick,i) => tick.setAttribute("aria-pressed", expanded || (byCity ? stops[i].city === current.city : i === index)));
     for (const { city, pin } of places) pin.setAttribute("aria-pressed", expanded || city === current.city);
@@ -103,60 +133,75 @@ export function startExperience(content, locale, render) {
     toggle.textContent = expanded ? (zh ? "收起 −" : "collapse −") : (zh ? "展开 +" : "expand +");
     const all = [...entries].sort((a,b) => b.period.localeCompare(a.period));
     render(expanded ? all : byCity ? all.filter(e => e.location === current.city) : current.rows);
-    draw();
-    const length = flight.getTotalLength();
-    if (!expanded && !byCity && length && !reduced.matches) {
-      const start = performance.now();
-      const fly = now => {
-        const t = Math.min(1, (now-start)/1800);
-        const distance = length * t*t*(3-2*t);
-        const p = flight.getPointAtLength(distance);
-        const next = flight.getPointAtLength(distance+1);
-        const angle = Math.atan2(next.y-p.y, next.x-p.x)*180/Math.PI;
-        flight.style.strokeDasharray = distance + " " + (length+1);
-        plane.setAttribute("transform", `translate(${p.x} ${p.y}) rotate(${angle}) scale(${Math.min(1,length/150)*Math.sin(Math.PI*t)**.4})`);
-        plane.setAttribute("visibility", t < 1 ? "visible" : "hidden");
-        if (t < 1) frame = requestAnimationFrame(fly);
-      };
-      fly(start);
-    }
-    if (playing && visible) timer = setTimeout(() => {
-      if (index === last) setPlaying(false);
-      else { index++; show(); }
-    }, length ? 3600 : 2300);
+    const dest = route[index], origin = route[index-1];
+    if (expanded) return move(overview);
+    if (byCity) return move({ x: dest.x, y: dest.y, zoom: 3 });
+    const fly = origin && origin !== dest;
+    const short = fly && Math.abs(origin.x-dest.x) < .1;
+    move(short ? {
+      x: (dest.x+origin.x)/2, y: (dest.y+origin.y)/2,
+      zoom: Math.min(22, .46/Math.abs(dest.y-origin.y), .42/Math.abs(dest.x-origin.x)),
+    } : overview, fly);
   }
-  function select(i, byCity = false) {
-    started = true;
-    setPlaying(false);
-    expanded = false;
+
+  function select(i, city = false) {
     index = i;
-    show(byCity);
+    byCity = city;
+    expanded = false;
+    show();
   }
   toggle.addEventListener("click", () => {
-    started = true;
-    setPlaying(false);
     expanded = !expanded;
     show();
   });
-  play.addEventListener("click", () => {
-    started = true;
-    setPlaying(!playing);
-    if (!playing) return cancel();
-    expanded = false;
-    if (index === last) index = 0;
-    show();
+
+  const labels = zh ? ["放大","缩小","查看全图"] : ["Zoom in","Zoom out","Fit map"];
+  const tools = [...root.querySelectorAll("[data-zoom]")];
+  function zoomBy(factor) {
+    const zoom = Math.min(24,Math.max(1,view.zoom*factor));
+    move(zoom === 1 ? overview : { ...view, zoom });
+  }
+  tools.forEach((tool,i) => {
+    tool.title = labels[i];
+    tool.setAttribute("aria-label", labels[i]);
+    tool.addEventListener("click", () => zoomBy([2,.5,0][i]));
   });
-  setPlaying(false);
-  show();
-  new ResizeObserver(draw).observe(map);
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    if (!visible) return cancel();
-    if (!started && !reduced.matches) {
-      started = true;
-      setPlaying(true);
+
+  map.setAttribute("aria-label", zh ? "拖动或使用方向键移动地图" : "Drag or use arrow keys to pan the map");
+  function pan(base, dx, dy) {
+    cancelAnimationFrame(frame);
+    draw({ x: base.x-dx/width/base.zoom, y: base.y-dy/height/base.zoom, zoom: base.zoom });
+  }
+  map.addEventListener("pointerdown", e => {
+    if (e.button === 0 && e.isPrimary) drag = { id:e.pointerId, x:e.clientX, y:e.clientY, base:view };
+  });
+  map.addEventListener("pointermove", e => {
+    if (e.pointerId !== drag?.id) return;
+    const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
+    if (!drag.moved) {
+      if (Math.hypot(dx,dy) < 6) return;
+      map.setPointerCapture(e.pointerId);
+      drag.moved = true;
     }
-    if (playing) show();
-  }, { threshold: .25 }).observe(map);
-  reduced.addEventListener("change", () => { cancel(); setPlaying(false); });
+    pan(drag.base,dx,dy);
+  });
+  for (const type of ["pointerup","pointercancel","lostpointercapture"]) {
+    map.addEventListener(type, e => {
+      if (drag?.id === e.pointerId && (type !== "lostpointercapture" || e.target === map)) drag = null;
+    });
+  }
+  map.addEventListener("keydown", e => {
+    const directions = {ArrowRight:[-48,0],ArrowLeft:[48,0],ArrowDown:[0,-48],ArrowUp:[0,48]};
+    if (directions[e.key]) pan(view,...directions[e.key]);
+    else if (e.key === "Home") move(overview);
+    else return;
+    e.preventDefault();
+  });
+  new ResizeObserver(() => {
+    width = map.clientWidth;
+    height = map.clientHeight;
+    draw(view);
+  }).observe(map);
+  reduced.addEventListener("change", () => move(view));
+  show();
 }

@@ -178,7 +178,7 @@ The artist introduction is a single expandable chapter. Small horizontal ink sci
 
 ### Resume Rows
 
-Education and Industry share one data-driven resume-row pattern: a compact institution mark or logo at left, then the institution as the primary line with degree or role and dates beneath it. Keep rows borderless and separated by whitespace rather than card containers. Institution links may use a restrained underline. Placeholder content must remain visibly provisional and must not imply unverified credentials.
+Experience combines Education and Industry on a flat, faded map. Keep the view still until the visitor selects a year or city, pans, or uses the zoom controls. Selecting a year shows that stop and traces the incoming route, moving closer for short flights. Selecting a city shows all its entries. Expand shows every entry as plain text and lights up all locations. Fit map restores the overview without changing the selection. Reduced motion skips the flight and camera transition.
 
 ### Tool Capsules
 
