@@ -89,6 +89,21 @@ const openArtistDisclosureForTarget = (targetId, shouldScroll = false) => {
   }
 };
 
+const arrangePortraitInk = ({ currentTarget }) => {
+  const [stroke, shade, spark] = currentTarget.querySelector(".skill-ink").children;
+  const x = Math.random() < 0.5 ? 1 : -1;
+  const y = Math.random() < 0.5 ? 1 : -1;
+  stroke.style.transform = `scale(${x}, ${y})`;
+  shade.style.transform = `scale(${-x}, ${-y})`;
+
+  const span = () => `${62 + Math.random() * 22}%`;
+  for (const edge of [stroke, shade]) {
+    edge.setAttribute("width", span());
+    edge.setAttribute("height", span());
+  }
+  spark.setAttribute("x", `${18 + Math.random() * 64}%`);
+};
+
 const startArtistDisclosureBehavior = () => {
   const disclosure = document.querySelector("#artist-disclosure");
   const summary = disclosure?.querySelector(".artist-disclosure-summary");
@@ -98,7 +113,8 @@ const startArtistDisclosureBehavior = () => {
   if (!handle || !fold) return;
 
   const heading = document.querySelector(".artist-heading");
-  const portrait = document.querySelector(".artist-portrait");
+  const portrait = document.querySelector(".artist-portrait-frame");
+  portrait?.addEventListener("pointerenter", arrangePortraitInk);
   let introAnimations = [];
   const cutThreshold = 0.4;
   let progress = 0;
@@ -456,38 +472,6 @@ const createSkillIcon = (type, fallback) => {
 
 const isVideoAsset = (path = "") => /\.(mp4|webm|mov)$/i.test(path);
 
-const createSkillInk = (card, [x, y]) => {
-  const ink = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  ink.setAttribute("class", "skill-ink");
-  ink.setAttribute("aria-hidden", "true");
-  ink.innerHTML = `
-    <use href="#skill-stroke" style="transform: scale(${x}, ${y})" />
-    <use href="#skill-shade" fill="url(#skill-dots)" style="transform: scale(${-x}, ${-y})" />
-    <use href="#skill-spark" style="transform: scale(${x}, ${y})" />
-  `;
-  const [stroke, shade, spark] = ink.children;
-  const span = () => `${62 + Math.random() * 22}%`;
-  const arrange = () => {
-    for (const edge of [stroke, shade]) {
-      edge.setAttribute("width", span());
-      edge.setAttribute("height", span());
-    }
-    spark.setAttribute("x", `${10 + Math.random() * 48}%`);
-  };
-  arrange();
-  card.addEventListener("pointerenter", arrange);
-  return ink;
-};
-
-const addCardInk = (cards) => {
-  const corners = [];
-  for (const card of cards) {
-    if (!corners.length) corners.push([1, 1], [-1, 1], [1, -1], [-1, -1]);
-    const [corner] = corners.splice(Math.floor(Math.random() * corners.length), 1);
-    card.append(createSkillInk(card, corner));
-  }
-};
-
 const renderSkills = (skills) => {
   const container = document.querySelector("#skill-cards");
   if (!container) return;
@@ -536,7 +520,6 @@ const renderSkills = (skills) => {
     card.append(icon, title, tools);
     container.append(card);
   });
-  addCardInk(container.children);
 };
 
 const renderResumeEntries = (containerId, entries = []) => {
@@ -711,7 +694,6 @@ const renderProjects = (projects, separator, categories, actionLabels) => {
     group.append(heading, grid);
     container.append(group);
   });
-  addCardInk(container.querySelectorAll("a.project-card"));
 };
 
 const renderContactLinks = (links) => {
@@ -724,6 +706,12 @@ const renderContactLinks = (links) => {
     const link = document.createElement("a");
     link.href = item.href;
     link.textContent = item.label;
+
+    const mask = document.createElement("span");
+    mask.className = "hover-mask";
+    mask.setAttribute("aria-hidden", "true");
+    mask.textContent = item.label;
+    link.append(mask);
 
     if (!item.href.startsWith("mailto:")) {
       link.target = "_blank";

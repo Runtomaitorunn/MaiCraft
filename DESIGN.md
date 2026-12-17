@@ -13,7 +13,7 @@ colors:
   noomo-muted: "#6d6d76"
   noomo-line: "#18152033"
   noomo-card: "#ffffff29"
-  noomo-card-hover: "#ffffff47"
+  noomo-card-hover: "#ffffff75"
   noomo-overlay: "#1815203d"
 typography:
   display:
@@ -45,7 +45,7 @@ typography:
     fontWeight: 600
     letterSpacing: "0"
   artist-label:
-    fontFamily: "Slidefu, NeueRoman, Work Sans, Arial, sans-serif"
+    fontFamily: "Ye Mai Label, NeueRoman, Work Sans, Arial, sans-serif"
     fontSize: "0.78rem"
     fontWeight: 600
     letterSpacing: "0"
@@ -66,8 +66,8 @@ components:
     padding: "0 18px"
     height: "52px"
   contact-link-hover:
-    backgroundColor: "{colors.noomo-ink}"
-    textColor: "{colors.noomo-paper-light}"
+    backgroundColor: "{colors.noomo-paper-light}"
+    textColor: "{colors.noomo-ink-soft}"
   skill-capsule:
     backgroundColor: "#ffffff2e"
     textColor: "{colors.noomo-ink}"
@@ -110,7 +110,7 @@ The whole site uses a Noomo-inspired cold paper palette: mist blue surfaces (#c9
 
 ### Named Rules
 
-**The Ink Discipline Rule.** Use deep ink for hierarchy, action, and active states. Reserve orange and blue-gray for the paper scraps. Use indigo for the hand-drawn accents on Skills and Projects. Let project media supply other accent colors.
+**The Ink Discipline Rule.** Use deep ink for hierarchy, action, and active states. Reserve orange and blue-gray for the paper scraps. Use indigo for the hand-drawn accents around the About portrait. Let project media supply other accent colors.
 
 **The Cold Paper Rule.** All sections live in the mist-blue paper palette. Do not reintroduce a dark section unless a specific project page needs a media-led exception.
 
@@ -130,7 +130,7 @@ The whole site uses a Noomo-inspired cold paper palette: mist blue surfaces (#c9
 - **Title** (300 to 600, `1.15rem` to `1.45rem`): Skill and project titles.
 - **Body** (400, `16px`, 1.6): Artist copy, summaries, and project descriptions. Keep paragraph lines comfortably scannable.
 - **Label** (600, `0.78rem`, uppercase allowed): Kicker, section eyebrow, and metadata. Use sparingly, not above every possible block.
-- **About label** uses the local Slidefu Regular (演示佛系体) subset only for 叶麦. The Latin text and parentheses retain the standard label face and the capitalization in the copy.
+- **About label** uses Ye Mai Label, a local subset of 寒蝉端黑体 (Chill Duan Sans Medium), only for 叶麦. The Latin text and parentheses retain the standard label face and the capitalization in the copy.
 
 ### Named Rules
 
@@ -141,7 +141,7 @@ The whole site uses a Noomo-inspired cold paper palette: mist blue surfaces (#c9
 The current system is mostly flat and tonal. Depth comes from media layering, opacity, hover translation, overlays, and stacked image proportions rather than box shadows.
 
 Use elevation as movement, not decoration:
-- Cards may lift by `translateY(-4px)` on hover.
+- Keep Skills and Projects cards in place as their backgrounds turn to translucent white glass.
 - Media overlays may fade in to imply interactivity.
 - Layered portrait/process blocks may overlap to show creative process.
 - Avoid generic floating cards and heavy drop shadows.
@@ -164,11 +164,13 @@ Horizontal ghost labels share the left edge of the main column. Content starts 8
 
 ### Skill Cards
 
-Skill icons, titles and grouped tool capsules sit directly on the cold paper. Skills and linked project cards share a hand-drawn hover effect. An indigo stroke and a halftone shadow mark opposite corners. The corners vary across cards. The stroke lengths and lightning marks vary on pointer entry. Only the ink jitters, in three steps over 420ms. Keep the ink still when visitors prefer reduced motion.
+Skill icons, titles and grouped tool capsules sit directly on the cold paper. On hover, Skills and linked project cards share a 46% white fill, 12px backdrop blur, a thin white edge and a soft shadow. Only the surface behind the content blurs. Keep text, icons and media sharp.
 
 ### Artist Disclosure
 
 When the cut finishes, the full portrait scales up at its natural 3:4 aspect ratio. The heading shifts right over the same 620ms. Keep the right edge fixed and let the browser wrap whole words as the column narrows. The text stays fully opaque throughout. Direct links and reduced motion show the final layout immediately.
+
+On portrait hover, an indigo stroke and a halftone shadow mark opposite corners. Vary the corners, stroke lengths and lightning position on each pointer entry. Keep the lightning along the bottom edge, clear of the name above. Only the ink jitters, in three steps over 420ms. Keep it still when visitors prefer reduced motion.
 
 The artist introduction is a single expandable chapter. Small horizontal ink scissors sit at the start of a dashed line between the artist heading and Projects. At rest the blades snip twice, then hold open. Hover accelerates this loop slightly. While dragging, the blades snip evenly and the handle follows the pointer in either direction. Evaluate the 40% threshold on release. Below it, a quick forward release coasts briefly and can be caught again. A slow release holds its position. Forward travel releases irregular clusters of one to three scraps with gaps of bare line. Scraps kick away from the blades, lose speed, flutter downward, and fade late in their flight. Successive scraps cycle through deep ink, orange, and blue-gray. Each scrap keeps its color as it turns. At or above the threshold, finish the remaining distance with the same steady snip, fade the scissors at the right edge, and reveal the biography, Skills, Education, and Industry. A lowercase fold text button sits below Industry at the right edge. Activating it closes the chapter, resets the scissors, and returns focus to the cut line. Preserve native details/summary keyboard activation, reduced-motion support, and direct navigation to sections inside the chapter.
 
@@ -182,7 +184,7 @@ Capsules are pill-shaped, compact, and technical. They should help recruiters an
 
 ### Project Cards
 
-Project cards have 6px corners, deep ink typography and concise uppercase metadata. Homepage work is grouped into XR Projects and Playground. On hover, keep the card and text in place while the cover zooms slightly within its rounded frame. Let the indigo marks extend past the card edges. Keyboard focus shows the same marks with a separate focus outline. Project notes without links stay still.
+Project cards have 6px corners, deep ink typography and concise uppercase metadata. Homepage work is grouped into XR Projects and Playground. On hover, apply the same white glass as Skills and let the cover zoom slightly within its rounded frame. Keyboard focus shows the same surface with a separate focus outline. Project notes without links stay still.
 
 ### Project Detail Facts
 
@@ -216,7 +218,7 @@ Expanded media uses an image-sized, transparent dialog with no border or padding
 
 ### Contact Links
 
-Contact links are pill actions with deep ink fills. Labels should be short and explicit, such as Email, GitHub, LinkedIn, Itch.io, or Portfolio PDF.
+Contact links are stationary pills with light paper labels on soft ink. Keep labels short and explicit, such as Email, GitHub, LinkedIn or Itch.io. On hover or keyboard focus, a stepped pixel mask sweeps left to right over 520ms, swapping the text and fill colors together. Reverse the sweep over 360ms on exit. Keep the keyboard outline visible. Touch and reduced motion use the same color swap immediately.
 
 ## 6. Do's and Don'ts
 
